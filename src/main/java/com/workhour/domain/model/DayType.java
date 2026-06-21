@@ -1,0 +1,15 @@
+package com.workhour.domain.model;
+
+public enum DayType {
+    NORMAL_WORK_DAY,
+    WEEKEND_OFF,
+    WEEKEND_WORKED,
+    PAID_HOLIDAY,
+    UNPAID_HOLIDAY,
+    SICK_LEAVE,
+    FATHERHOOD_LEAVE,
+    GIFT_DAY_OFF,
+    CUSTOM_TAGGED_DAY,
+    MANUAL_ADJUSTMENT,
+    EXCEPTION_DAY
+}

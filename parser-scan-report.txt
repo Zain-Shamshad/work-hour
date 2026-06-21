@@ -1,0 +1,66 @@
+WorkHour Hours.zip parser scan report
+Root: /mnt/data/Hours_unzipped/Hours
+Text files parsed: 47
+Entries parsed: 232
+Statuses: {SUCCESS=16, WARNING=24, NEEDS_REVIEW=7}
+Issues: errors=12, warnings=31, infos=26
+
+WARNING | 2025/1. July/14 - 19.txt | entries=5 | calculated=29:20 | declared=29:20 | errors=0 warnings=1 infos=1
+SUCCESS | 2025/2. Aug/Aug Week 11 - 15.txt | entries=5 | calculated=35:30 | declared=35:30 | errors=0 warnings=0 infos=1
+SUCCESS | 2025/2. Aug/Aug Week 18-22.txt | entries=5 | calculated=31:50 | declared=31:50 | errors=0 warnings=0 infos=1
+SUCCESS | 2025/2. Aug/Aug Week 25-29.txt | entries=5 | calculated=32:50 | declared=32:50 | errors=0 warnings=0 infos=1
+SUCCESS | 2025/2. Aug/Aug Week 4 - 8.txt | entries=5 | calculated=33:40 | declared=33:40 | errors=0 warnings=0 infos=1
+SUCCESS | 2025/3. Sep/Sep 1 - 5.txt | entries=5 | calculated=29:30 | declared=29:30 | errors=0 warnings=0 infos=1
+NEEDS_REVIEW | 2025/3. Sep/Sep 15-19.txt | entries=5 | calculated=31:00 | declared=37:10 | errors=3 warnings=0 infos=1
+  ERROR CUMULATIVE_TOTAL_MISMATCH [2025-09-18] Cumulative total for 2025-09-18 is 27:50 but calculated running total is 21:40.
+  ERROR CUMULATIVE_TOTAL_MISMATCH [2025-09-19] Cumulative total for 2025-09-19 is 37:10 but calculated running total is 31:00.
+  ERROR DECLARED_TOTAL_MISMATCH [total] Declared total is 37:10 but calculated total is 31:00.
+SUCCESS | 2025/3. Sep/Sep 22-26.txt | entries=5 | calculated=26:30 | errors=0 warnings=0 infos=1
+SUCCESS | 2025/3. Sep/Sep 29 - Oct 3.txt | entries=5 | calculated=25:30 | errors=0 warnings=0 infos=1
+SUCCESS | 2025/3. Sep/Sep 8 - 12.txt | entries=5 | calculated=37:10 | declared=37:10 | errors=0 warnings=0 infos=1
+NEEDS_REVIEW | 2025/4. Oct/Oct 13 - 17.txt | entries=5 | calculated=33:50 | errors=1 warnings=0 infos=1
+  ERROR CUMULATIVE_TOTAL_MISMATCH [2025-10-15] Cumulative total for 2025-10-15 is 18:40 but calculated running total is 19:40.
+SUCCESS | 2025/4. Oct/Oct 20 - 24.txt | entries=5 | calculated=23:10 | errors=0 warnings=0 infos=1
+SUCCESS | 2025/4. Oct/Oct 27 - 31.txt | entries=5 | calculated=33:50 | errors=0 warnings=0 infos=1
+SUCCESS | 2025/4. Oct/Oct 6 - 12.txt | entries=7 | calculated=36:50 | errors=0 warnings=0 infos=1
+SUCCESS | 2025/5. Nov/Nov 10 - 14.txt | entries=5 | calculated=27:00 | errors=0 warnings=0 infos=1
+SUCCESS | 2025/5. Nov/Nov 17 - 22.txt | entries=5 | calculated=33:10 | errors=0 warnings=0 infos=1
+SUCCESS | 2025/5. Nov/Nov 24 - 29.txt | entries=6 | calculated=36:50 | errors=0 warnings=0 infos=1
+NEEDS_REVIEW | 2025/5. Nov/Nov 3 - 7.txt | entries=5 | calculated=20:00 | errors=1 warnings=0 infos=1
+  ERROR CUMULATIVE_TOTAL_MISMATCH [2025-11-05] Cumulative total for 2025-11-05 is 0:00 but calculated running total is 14:30.
+SUCCESS | 2025/6. Dec/Dec 1 - 5 .txt | entries=5 | calculated=33:10 | errors=0 warnings=0 infos=1
+WARNING | 2025/6. Dec/Nov 15 - 19.txt | entries=5 | calculated=33:10 | errors=0 warnings=1 infos=1
+WARNING | 2025/6. Dec/Nov 22 - 26.txt | entries=5 | calculated=37:00 | errors=0 warnings=1 infos=1
+WARNING | 2025/6. Dec/Nov 8 - 12.txt | entries=5 | calculated=35:20 | errors=0 warnings=1 infos=1
+WARNING | 2026/1. Jan/19 - 23.txt | entries=5 | calculated=31:20 | declared=31:20 | errors=0 warnings=1 infos=0
+WARNING | 2026/1. Jan/26 - 30.txt | entries=5 | calculated=26:20 | declared=26:20 | errors=0 warnings=1 infos=0
+WARNING | 2026/2. Feb/16 - 20.txt | entries=5 | calculated=31:40 | declared=31:40 | errors=0 warnings=1 infos=0
+WARNING | 2026/2. Feb/2 - 6.txt | entries=5 | calculated=28:20 | declared=28:20 | errors=0 warnings=1 infos=0
+WARNING | 2026/2. Feb/23 - 28.txt | entries=6 | calculated=33:20 | declared=33:20 | errors=0 warnings=1 infos=0
+NEEDS_REVIEW | 2026/2. Feb/9 - 13.txt | entries=5 | calculated=23:30 | declared=22:30 | errors=3 warnings=1 infos=3
+  ERROR CUMULATIVE_TOTAL_MISMATCH [2026-02-12] Cumulative total for 2026-02-12 is 22:30 but calculated running total is 23:30.
+  ERROR CUMULATIVE_TOTAL_MISMATCH [2026-02-13] Cumulative total for 2026-02-13 is 22:30 but calculated running total is 23:30.
+  ERROR DECLARED_TOTAL_MISMATCH [total] Declared total is 22:30 but calculated total is 23:30.
+WARNING | 2026/3. March/16 - 20.txt | entries=5 | calculated=30:40 | declared=30:40 | errors=0 warnings=1 infos=0
+WARNING | 2026/3. March/2 - 6.txt | entries=5 | calculated=32:40 | declared=32:40 | errors=0 warnings=1 infos=0
+NEEDS_REVIEW | 2026/3. March/23 - 27.txt | entries=5 | calculated=28:00 | declared=28:00 | errors=1 warnings=1 infos=0
+  ERROR CUMULATIVE_TOTAL_MISMATCH [2026-03-26] Cumulative total for 2026-03-26 is 0:00 but calculated running total is 21:10.
+WARNING | 2026/3. March/30 -31.txt | entries=2 | calculated=10:00 | declared=10:00 | errors=0 warnings=1 infos=1
+WARNING | 2026/3. March/9 - 13.txt | entries=5 | calculated=24:40 | declared=24:40 | errors=0 warnings=1 infos=0
+SUCCESS | 2026/4. April/1 - 4.txt | entries=4 | calculated=17:40 | declared=17:40 | errors=0 warnings=0 infos=0
+WARNING | 2026/4. April/13 - 17.txt | entries=5 | calculated=5:40 | declared=5:40 | errors=0 warnings=1 infos=0
+WARNING | 2026/4. April/20 - 24.txt | entries=5 | calculated=27:30 | declared=27:30 | errors=0 warnings=1 infos=0
+WARNING | 2026/4. April/27 - 30.txt | entries=5 | calculated=29:40 | declared=29:40 | errors=0 warnings=2 infos=0
+WARNING | 2026/4. April/7 - 10.txt | entries=5 | calculated=24:30 | declared=24:30 | errors=0 warnings=2 infos=0
+NEEDS_REVIEW | 2026/5. May/1.txt | entries=1 | calculated=6:20 | declared=29:40 | errors=2 warnings=0 infos=0
+  ERROR CUMULATIVE_TOTAL_MISMATCH [2026-05-01] Cumulative total for 2026-05-01 is 29:40 but calculated running total is 6:20.
+  ERROR DECLARED_TOTAL_MISMATCH [total] Declared total is 29:40 but calculated total is 6:20.
+WARNING | 2026/5. May/11 - 15.txt | entries=5 | calculated=31:30 | declared=31:30 | errors=0 warnings=1 infos=0
+WARNING | 2026/5. May/18 - 24.txt | entries=7 | calculated=44:10 | declared=44:10 | errors=0 warnings=1 infos=0
+WARNING | 2026/5. May/4 - 8.txt | entries=5 | calculated=28:50 | declared=28:50 | errors=0 warnings=1 infos=0
+WARNING | 2026/6. June/1 - 5.txt | entries=5 | calculated=28:10 | declared=28:10 | errors=0 warnings=1 infos=0
+WARNING | 2026/6. June/15 - 19.txt | entries=5 | calculated=29:40 | declared=29:40 | errors=0 warnings=1 infos=0
+WARNING | 2026/6. June/22 - 26.txt | entries=7 | calculated=44:10 | declared=44:10 | errors=0 warnings=3 infos=0
+NEEDS_REVIEW | 2026/6. June/29 - 30.txt | entries=2 | calculated=13:00 | declared=44:10 | errors=1 warnings=1 infos=0
+  ERROR DECLARED_TOTAL_MISMATCH [total] Declared total is 44:10 but calculated total is 13:00.
+WARNING | 2026/6. June/8 - 12.txt | entries=5 | calculated=25:00 | declared=25:00 | errors=0 warnings=1 infos=0

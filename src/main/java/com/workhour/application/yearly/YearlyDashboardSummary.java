@@ -1,0 +1,56 @@
+package com.workhour.application.yearly;
+
+import com.workhour.domain.value.WorkDuration;
+
+import java.math.BigDecimal;
+import java.math.RoundingMode;
+import java.time.YearMonth;
+import java.util.Objects;
+import java.util.Optional;
+
+public record YearlyDashboardSummary(
+        WorkDuration totalDuration,
+        WorkDuration paidDuration,
+        WorkDuration unpaidDuration,
+        WorkDuration averageWeeklyDuration,
+        Optional<YearMonth> highestMonth,
+        Optional<YearMonth> lowestMonth,
+        int entryCount,
+        int missingWeekdayCount,
+        int holidayCount,
+        int weekendWorkedCount,
+        int specialLeaveCount,
+        int warningCount
+) {
+
+    public YearlyDashboardSummary {
+        Objects.requireNonNull(totalDuration, "totalDuration cannot be null");
+        Objects.requireNonNull(paidDuration, "paidDuration cannot be null");
+        Objects.requireNonNull(unpaidDuration, "unpaidDuration cannot be null");
+        Objects.requireNonNull(averageWeeklyDuration, "averageWeeklyDuration cannot be null");
+        highestMonth = highestMonth == null ? Optional.empty() : highestMonth;
+        lowestMonth = lowestMonth == null ? Optional.empty() : lowestMonth;
+        if (entryCount < 0 || missingWeekdayCount < 0 || holidayCount < 0 || weekendWorkedCount < 0 || specialLeaveCount < 0 || warningCount < 0) {
+            throw new IllegalArgumentException("Yearly dashboard summary counts cannot be negative.");
+        }
+    }
+
+    public String paidPercentText() {
+        if (totalDuration.totalMinutes() == 0) {
+            return "0.00%";
+        }
+        BigDecimal paid = BigDecimal.valueOf(paidDuration.totalMinutes());
+        BigDecimal total = BigDecimal.valueOf(totalDuration.totalMinutes());
+        return paid.multiply(BigDecimal.valueOf(100))
+                .divide(total, 2, RoundingMode.HALF_UP)
+                .toPlainString() + "%";
+    }
+
+    public String highestMonthLabel() {
+        return highestMonth.map(month -> month.getMonth().name() + " " + month.getYear()).orElse("N/A");
+    }
+
+    public String lowestMonthLabel() {
+        return lowestMonth.map(month -> month.getMonth().name() + " " + month.getYear()).orElse("N/A");
+    }
+}

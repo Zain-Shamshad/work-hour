@@ -4,26 +4,210 @@
     <option name="autoReloadType" value="SELECTIVE" />
   </component>
   <component name="ChangeListManager">
-    <list default="true" id="aeca5eed-aa12-44e6-9a4f-b626b9cca667" name="Changes" comment="" />
+    <list default="true" id="aeca5eed-aa12-44e6-9a4f-b626b9cca667" name="Changes" comment="new project">
+      <change afterPath="$PROJECT_DIR$/README.md" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/packaging/JPACKAGE.md" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/parser-scan-report.txt" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/scripts/build-runnable-jar.bat" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/scripts/package-linux.sh" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/scripts/package-windows.bat" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/scripts/package-windows.ps1" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/scripts/run-dev.bat" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/src/main/java/com/workhour/WorkHourApplication.java" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/src/main/java/com/workhour/application/calendar/MonthlyCalendar.java" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/src/main/java/com/workhour/application/calendar/MonthlyCalendarDay.java" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/src/main/java/com/workhour/application/calendar/MonthlyCalendarSummary.java" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/src/main/java/com/workhour/application/importing/FolderImportPreviewer.java" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/src/main/java/com/workhour/application/repository/AuditLogRepository.java" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/src/main/java/com/workhour/application/repository/CurrencyConversionRateRepository.java" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/src/main/java/com/workhour/application/repository/DatabaseBackupRepository.java" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/src/main/java/com/workhour/application/repository/HolidayRepository.java" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/src/main/java/com/workhour/application/repository/ImportDraftRepository.java" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/src/main/java/com/workhour/application/repository/ImportReviewRepository.java" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/src/main/java/com/workhour/application/repository/RatePeriodRepository.java" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/src/main/java/com/workhour/application/repository/UserSettingsRepository.java" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/src/main/java/com/workhour/application/repository/WorkEntryRepository.java" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/src/main/java/com/workhour/application/repository/WorkTagRepository.java" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/src/main/java/com/workhour/application/timesheet/SaveWeeklyEntryCommand.java" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/src/main/java/com/workhour/application/timesheet/SaveWeeklyEntryResult.java" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/src/main/java/com/workhour/application/timesheet/WeeklyTimesheet.java" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/src/main/java/com/workhour/application/timesheet/WeeklyTimesheetRow.java" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/src/main/java/com/workhour/application/timesheet/WeeklyTimesheetSummary.java" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/src/main/java/com/workhour/application/usecase/AddWorkEntryUseCase.java" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/src/main/java/com/workhour/application/usecase/ApplyHolidayToTimesheetUseCase.java" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/src/main/java/com/workhour/application/usecase/ApproveImportBatchUseCase.java" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/src/main/java/com/workhour/application/usecase/BackupDatabaseUseCase.java" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/src/main/java/com/workhour/application/usecase/CorrectImportEntryUseCase.java" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/src/main/java/com/workhour/application/usecase/DeactivateHolidayUseCase.java" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/src/main/java/com/workhour/application/usecase/DeactivateWorkTagUseCase.java" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/src/main/java/com/workhour/application/usecase/LoadAuditLogsUseCase.java" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/src/main/java/com/workhour/application/usecase/LoadCurrencyRatesUseCase.java" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/src/main/java/com/workhour/application/usecase/LoadHolidaysUseCase.java" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/src/main/java/com/workhour/application/usecase/LoadImportReviewUseCase.java" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/src/main/java/com/workhour/application/usecase/LoadMonthlyCalendarUseCase.java" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/src/main/java/com/workhour/application/usecase/LoadPayrollReportUseCase.java" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/src/main/java/com/workhour/application/usecase/LoadRatePeriodsUseCase.java" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/src/main/java/com/workhour/application/usecase/LoadUserSettingsUseCase.java" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/src/main/java/com/workhour/application/usecase/LoadWeeklyTimesheetUseCase.java" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/src/main/java/com/workhour/application/usecase/LoadWorkTagsUseCase.java" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/src/main/java/com/workhour/application/usecase/LoadYearlyDashboardUseCase.java" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/src/main/java/com/workhour/application/usecase/PreviewFolderImportUseCase.java" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/src/main/java/com/workhour/application/usecase/RestoreDatabaseBackupUseCase.java" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/src/main/java/com/workhour/application/usecase/SaveCurrencyRateUseCase.java" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/src/main/java/com/workhour/application/usecase/SaveHolidayUseCase.java" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/src/main/java/com/workhour/application/usecase/SaveImportDraftUseCase.java" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/src/main/java/com/workhour/application/usecase/SaveRatePeriodUseCase.java" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/src/main/java/com/workhour/application/usecase/SaveUserSettingsUseCase.java" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/src/main/java/com/workhour/application/usecase/SaveWeeklyEntryUseCase.java" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/src/main/java/com/workhour/application/usecase/SaveWorkTagUseCase.java" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/src/main/java/com/workhour/application/yearly/YearlyDashboard.java" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/src/main/java/com/workhour/application/yearly/YearlyDashboardSummary.java" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/src/main/java/com/workhour/application/yearly/YearlyMonthSummary.java" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/src/main/java/com/workhour/domain/audit/AuditLogEntry.java" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/src/main/java/com/workhour/domain/audit/AuditLogFilter.java" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/src/main/java/com/workhour/domain/backup/DatabaseBackupResult.java" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/src/main/java/com/workhour/domain/backup/DatabaseRestoreResult.java" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/src/main/java/com/workhour/domain/configuration/Holiday.java" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/src/main/java/com/workhour/domain/configuration/WorkTag.java" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/src/main/java/com/workhour/domain/importing/FolderImportPreview.java" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/src/main/java/com/workhour/domain/importing/ImportApprovalResult.java" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/src/main/java/com/workhour/domain/importing/ImportBatchStatus.java" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/src/main/java/com/workhour/domain/importing/ImportBatchSummary.java" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/src/main/java/com/workhour/domain/importing/ImportConflictResolutionStrategy.java" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/src/main/java/com/workhour/domain/importing/ImportDraftDecision.java" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/src/main/java/com/workhour/domain/importing/ImportDraftFileResult.java" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/src/main/java/com/workhour/domain/importing/ImportDraftSaveResult.java" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/src/main/java/com/workhour/domain/importing/ImportEntryCorrectionCommand.java" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/src/main/java/com/workhour/domain/importing/ImportEntryCorrectionResult.java" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/src/main/java/com/workhour/domain/importing/ImportFileReviewRow.java" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/src/main/java/com/workhour/domain/importing/ImportFileStatus.java" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/src/main/java/com/workhour/domain/importing/ImportSourceType.java" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/src/main/java/com/workhour/domain/importing/ImportWorkEntryDraft.java" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/src/main/java/com/workhour/domain/importing/ImportWorkEntryStatus.java" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/src/main/java/com/workhour/domain/importing/ImportedWorkEntry.java" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/src/main/java/com/workhour/domain/importing/ParsedTimesheetFile.java" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/src/main/java/com/workhour/domain/model/DayType.java" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/src/main/java/com/workhour/domain/model/WorkEntry.java" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/src/main/java/com/workhour/domain/payroll/CurrencyConversionRate.java" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/src/main/java/com/workhour/domain/payroll/PayCategory.java" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/src/main/java/com/workhour/domain/payroll/PayrollDayCalculation.java" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/src/main/java/com/workhour/domain/payroll/PayrollReport.java" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/src/main/java/com/workhour/domain/payroll/PayrollReportSummary.java" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/src/main/java/com/workhour/domain/payroll/RatePeriod.java" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/src/main/java/com/workhour/domain/settings/UserSettings.java" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/src/main/java/com/workhour/domain/validation/IssueSeverity.java" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/src/main/java/com/workhour/domain/validation/ValidationIssue.java" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/src/main/java/com/workhour/domain/validation/ValidationResult.java" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/src/main/java/com/workhour/domain/value/Money.java" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/src/main/java/com/workhour/domain/value/WorkDuration.java" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/src/main/java/com/workhour/infrastructure/backup/H2DatabaseBackupRepository.java" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/src/main/java/com/workhour/infrastructure/database/DatabaseManager.java" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/src/main/java/com/workhour/infrastructure/importer/HoursFolderImporter.java" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/src/main/java/com/workhour/infrastructure/importer/MonthNameResolver.java" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/src/main/java/com/workhour/infrastructure/importer/TimesheetFileParser.java" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/src/main/java/com/workhour/infrastructure/importer/TimesheetPathContext.java" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/src/main/java/com/workhour/infrastructure/importer/TimesheetPathParser.java" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/src/main/java/com/workhour/infrastructure/importer/WeekdayResolver.java" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/src/main/java/com/workhour/infrastructure/repository/InMemoryWorkEntryRepository.java" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/src/main/java/com/workhour/infrastructure/repository/JdbcAuditLogRepository.java" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/src/main/java/com/workhour/infrastructure/repository/JdbcCurrencyConversionRateRepository.java" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/src/main/java/com/workhour/infrastructure/repository/JdbcHolidayRepository.java" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/src/main/java/com/workhour/infrastructure/repository/JdbcImportDraftRepository.java" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/src/main/java/com/workhour/infrastructure/repository/JdbcImportReviewRepository.java" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/src/main/java/com/workhour/infrastructure/repository/JdbcRatePeriodRepository.java" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/src/main/java/com/workhour/infrastructure/repository/JdbcUserSettingsRepository.java" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/src/main/java/com/workhour/infrastructure/repository/JdbcWorkEntryRepository.java" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/src/main/java/com/workhour/infrastructure/repository/JdbcWorkTagRepository.java" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/src/main/java/com/workhour/ui/MainFrame.java" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/src/main/java/com/workhour/ui/audit/AuditLogPanel.java" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/src/main/java/com/workhour/ui/backup/BackupRestorePanel.java" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/src/main/java/com/workhour/ui/calendar/MonthlyCalendarPanel.java" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/src/main/java/com/workhour/ui/components/SummaryCard.java" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/src/main/java/com/workhour/ui/configuration/HolidayManagementPanel.java" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/src/main/java/com/workhour/ui/configuration/TagManagementPanel.java" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/src/main/java/com/workhour/ui/export/CsvExportSupport.java" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/src/main/java/com/workhour/ui/export/ReportExportSupport.java" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/src/main/java/com/workhour/ui/imports/ImportReviewPanel.java" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/src/main/java/com/workhour/ui/payroll/CurrencyManagementPanel.java" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/src/main/java/com/workhour/ui/payroll/PayrollReportPanel.java" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/src/main/java/com/workhour/ui/payroll/RateManagementPanel.java" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/src/main/java/com/workhour/ui/settings/SettingsPanel.java" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/src/main/java/com/workhour/ui/shortcut/KeyboardShortcutInstaller.java" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/src/main/java/com/workhour/ui/theme/AppTheme.java" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/src/main/java/com/workhour/ui/theme/ThemeManager.java" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/src/main/java/com/workhour/ui/timesheet/WeeklyTimesheetPanel.java" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/src/main/java/com/workhour/ui/util/AppIconFactory.java" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/src/main/java/com/workhour/ui/yearly/YearlyDashboardPanel.java" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/src/main/resources/icons/workhour.ico" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/src/main/resources/icons/workhour.png" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/src/main/resources/simplelogger.properties" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/src/test/java/com/workhour/application/usecase/LoadMonthlyCalendarUseCaseTest.java" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/src/test/java/com/workhour/application/usecase/LoadPayrollReportUseCaseTest.java" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/src/test/java/com/workhour/application/usecase/LoadWeeklyTimesheetUseCaseTest.java" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/src/test/java/com/workhour/application/usecase/LoadYearlyDashboardUseCaseTest.java" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/src/test/java/com/workhour/application/usecase/SaveWeeklyEntryUseCaseTest.java" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/src/test/java/com/workhour/domain/audit/AuditLogFilterTest.java" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/src/test/java/com/workhour/domain/backup/DatabaseBackupResultTest.java" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/src/test/java/com/workhour/domain/configuration/WorkTagTest.java" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/src/test/java/com/workhour/domain/importing/ImportConflictResolutionStrategyTest.java" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/src/test/java/com/workhour/domain/importing/ImportEntryCorrectionCommandTest.java" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/src/test/java/com/workhour/domain/settings/UserSettingsTest.java" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/src/test/java/com/workhour/domain/value/WorkDurationTest.java" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/src/test/java/com/workhour/infrastructure/importer/HoursFolderImporterTest.java" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/src/test/java/com/workhour/infrastructure/importer/TimesheetFileParserTest.java" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/src/test/java/com/workhour/infrastructure/repository/JdbcImportDraftRepositoryTest.java" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/src/test/java/com/workhour/ui/export/CsvExportSupportTest.java" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/.idea/dbnavigator.xml" beforeDir="false" afterPath="$PROJECT_DIR$/.idea/dbnavigator.xml" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/.idea/workspace.xml" beforeDir="false" afterPath="$PROJECT_DIR$/.idea/workspace.xml" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/pom.xml" beforeDir="false" afterPath="$PROJECT_DIR$/pom.xml" afterDir="false" />
+    </list>
     <option name="SHOW_DIALOG" value="false" />
     <option name="HIGHLIGHT_CONFLICTS" value="true" />
     <option name="HIGHLIGHT_NON_ACTIVE_CHANGELIST" value="false" />
     <option name="LAST_RESOLUTION" value="IGNORE" />
   </component>
+  <component name="MarkdownSettingsMigration">
+    <option name="stateVersion" value="1" />
+  </component>
   <component name="ProjectId" id="3FPWzp8gLKWygnkzjuLUlvcPx5Q" />
-  <component name="ProjectLevelVcsManager" settingsEditedManually="true" />
+  <component name="ProjectLevelVcsManager" settingsEditedManually="true">
+    <ConfirmationsSetting value="2" id="Add" />
+  </component>
   <component name="ProjectViewState">
     <option name="autoscrollFromSource" value="false" />
     <option name="hideEmptyMiddlePackages" value="true" />
     <option name="showLibraryContents" value="true" />
   </component>
-  <component name="PropertiesComponent"><![CDATA[{
-  "keyToString": {
-    "RunOnceActivity.OpenProjectViewOnStart": "true",
-    "RunOnceActivity.ShowReadmeOnStart": "true",
-    "WebServerToolWindowFactoryState": "false"
+  <component name="PropertiesComponent">{
+  &quot;keyToString&quot;: {
+    &quot;ASKED_ADD_EXTERNAL_FILES&quot;: &quot;true&quot;,
+    &quot;RunOnceActivity.OpenProjectViewOnStart&quot;: &quot;true&quot;,
+    &quot;RunOnceActivity.ShowReadmeOnStart&quot;: &quot;true&quot;,
+    &quot;SONARLINT_PRECOMMIT_ANALYSIS&quot;: &quot;true&quot;,
+    &quot;WebServerToolWindowFactoryState&quot;: &quot;false&quot;,
+    &quot;nodejs_package_manager_path&quot;: &quot;npm&quot;
   }
-}]]></component>
+}</component>
+  <component name="RunManager">
+    <configuration name="WorkHourApplication" type="Application" factoryName="Application" temporary="true" nameIsGenerated="true">
+      <option name="MAIN_CLASS_NAME" value="com.workhour.WorkHourApplication" />
+      <module name="WorkHour" />
+      <extension name="coverage">
+        <pattern>
+          <option name="PATTERN" value="com.workhour.*" />
+          <option name="ENABLED" value="true" />
+        </pattern>
+      </extension>
+      <method v="2">
+        <option name="Make" enabled="true" />
+      </method>
+    </configuration>
+    <recent_temporary>
+      <list>
+        <item itemvalue="Application.WorkHourApplication" />
+      </list>
+    </recent_temporary>
+  </component>
   <component name="SpellCheckerSettings" RuntimeDictionaries="0" Folders="0" CustomDictionaries="0" DefaultDictionary="application-level" UseSingleDictionary="true" transferred="true" />
   <component name="TaskManager">
     <task active="true" id="Default" summary="Default task">
@@ -32,8 +216,21 @@
       <option name="number" value="Default" />
       <option name="presentableId" value="Default" />
       <updated>1781977450151</updated>
+      <workItem from="1781977451388" duration="7034000" />
+      <workItem from="1782032107476" duration="6993000" />
     </task>
+    <task id="LOCAL-00001" summary="new project">
+      <created>1781977478037</created>
+      <option name="number" value="00001" />
+      <option name="presentableId" value="LOCAL-00001" />
+      <option name="project" value="LOCAL" />
+      <updated>1781977478037</updated>
+    </task>
+    <option name="localTasksCounter" value="2" />
     <servers />
+  </component>
+  <component name="TypeScriptGeneratedFilesManager">
+    <option name="version" value="3" />
   </component>
   <component name="Vcs.Log.Tabs.Properties">
     <option name="TAB_STATES">
@@ -45,5 +242,10 @@
         </entry>
       </map>
     </option>
+  </component>
+  <component name="VcsManagerConfiguration">
+    <option name="ADD_EXTERNAL_FILES_SILENTLY" value="true" />
+    <MESSAGE value="new project" />
+    <option name="LAST_COMMIT_MESSAGE" value="new project" />
   </component>
 </project>
