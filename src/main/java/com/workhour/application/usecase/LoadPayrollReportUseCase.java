@@ -14,6 +14,7 @@ import com.workhour.domain.payroll.PayrollReport;
 import com.workhour.domain.payroll.PayrollReportSummary;
 import com.workhour.domain.payroll.RatePeriod;
 import com.workhour.domain.value.WorkDuration;
+import com.workhour.domain.settings.UserSettings;
 
 import java.math.BigDecimal;
 import java.math.RoundingMode;
@@ -154,9 +155,21 @@ public final class LoadPayrollReportUseCase {
         Currency summarySourceCurrency = sourceCurrency == null ? displayCurrency : sourceCurrency;
         BigDecimal normalizedSourceTotal = sourceGrossTotal.setScale(scale(summarySourceCurrency, moneyScale), roundingMode);
         BigDecimal normalizedConvertedTotal = convertedGrossTotal.setScale(scale(displayCurrency, moneyScale), roundingMode);
+        UserSettings settings = loadSettings();
+        ExpectedHoursCalculator expectedCalculator = new ExpectedHoursCalculator(settings);
+        WorkDuration worked = WorkDuration.ofMinutes(totalMinutes);
+        WorkDuration expectedHours = expectedCalculator.expectedForRange(startDate, endDate);
+        BigDecimal expectedConvertedTotal = calculateExpectedConvertedGrossTotal(startDate, endDate, displayCurrency, moneyScale, roundingMode, issues)
+                .setScale(scale(displayCurrency, moneyScale), roundingMode);
+        BigDecimal payVariance = normalizedConvertedTotal.subtract(expectedConvertedTotal).setScale(scale(displayCurrency, moneyScale), roundingMode);
+        String payVarianceLabel = payVariance.signum() == 0
+                ? "On target " + displayCurrency.getCurrencyCode() + " 0"
+                : (payVariance.signum() > 0 ? "Over " : "Less ") + displayCurrency.getCurrencyCode() + " " + payVariance.abs().toPlainString();
 
         PayrollReportSummary summary = new PayrollReportSummary(
-                WorkDuration.ofMinutes(totalMinutes),
+                worked,
+                expectedHours,
+                expectedCalculator.varianceLabel(worked, expectedHours),
                 WorkDuration.ofMinutes(regularMinutes),
                 WorkDuration.ofMinutes(weekendMinutes),
                 WorkDuration.ofMinutes(doublePayMinutes),
@@ -166,12 +179,54 @@ public final class LoadPayrollReportUseCase {
                 normalizedSourceTotal,
                 summarySourceCurrency,
                 normalizedConvertedTotal,
+                expectedConvertedTotal,
+                payVariance,
+                payVarianceLabel,
                 displayCurrency,
                 normalizedConvertedTotal.subtract(convertedGrossTotal).setScale(scale(displayCurrency, moneyScale), roundingMode),
                 calculations.size(),
                 new LinkedHashSet<>(issues).size()
         );
         return new PayrollReport(startDate, endDate, summary, List.copyOf(calculations), List.copyOf(new LinkedHashSet<>(issues)));
+    }
+
+    private BigDecimal calculateExpectedConvertedGrossTotal(LocalDate startDate, LocalDate endDate, Currency displayCurrency, int moneyScale, RoundingMode roundingMode, List<String> issues) {
+        UserSettings settings = loadSettings();
+        BigDecimal total = BigDecimal.ZERO;
+        for (LocalDate date = startDate; !date.isAfter(endDate); date = date.plusDays(1)) {
+            if (isWeekend(date) || settings.expectedWorkMinutesPerDay() == 0) {
+                continue;
+            }
+            var rate = ratePeriodRepository.findApplicableRate(date);
+            if (rate.isEmpty()) {
+                issues.add("Missing hourly rate for expected pay on " + date + ".");
+                continue;
+            }
+            RatePeriod period = rate.get();
+            BigDecimal source = calculateSourceAmount(settings.expectedWorkMinutesPerDay(), period.hourlyRate(), ONE, period.currency(), moneyScale, roundingMode);
+            if (period.currency().equals(displayCurrency)) {
+                total = total.add(source.setScale(scale(displayCurrency, moneyScale), roundingMode));
+                continue;
+            }
+            var conversion = currencyRateRepository.findApplicableRate(period.currency(), displayCurrency, date);
+            if (conversion.isEmpty()) {
+                issues.add("Missing conversion rate for expected pay " + period.currency().getCurrencyCode() + " -> " + displayCurrency.getCurrencyCode() + " on " + date + ".");
+                continue;
+            }
+            total = total.add(source.multiply(conversion.get().conversionRate()).setScale(scale(displayCurrency, moneyScale), roundingMode));
+        }
+        return total;
+    }
+
+    private UserSettings loadSettings() {
+        if (userSettingsRepository == null) {
+            return UserSettings.defaults();
+        }
+        try {
+            return userSettingsRepository.load();
+        } catch (Exception ignored) {
+            return UserSettings.defaults();
+        }
     }
 
     private PayCategory resolveCategory(WorkEntry entry) {

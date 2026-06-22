@@ -9,6 +9,8 @@ import com.workhour.ui.components.SummaryCard;
 import com.workhour.ui.export.CsvExportSupport;
 import com.workhour.ui.export.ReportExportSupport;
 
+import com.workhour.ui.table.TableSupport;
+
 import javax.swing.BorderFactory;
 import javax.swing.JButton;
 import javax.swing.JLabel;
@@ -79,7 +81,7 @@ public final class PayrollReportPanel extends JPanel {
         filters.add(exportCsvButton); filters.add(printableButton);
         JPanel header = new JPanel(new BorderLayout(8, 8));
         header.add(title, BorderLayout.NORTH); header.add(filters, BorderLayout.CENTER);
-        table.setAutoCreateRowSorter(true); table.setRowHeight(28); table.getColumnModel().getColumn(9).setPreferredWidth(360);
+        table.setAutoCreateRowSorter(true); TableSupport.configureStandardTable(table); table.getColumnModel().getColumn(9).setPreferredWidth(360);
         issuesArea.setEditable(false); issuesArea.setLineWrap(true); issuesArea.setWrapStyleWord(true);
         JPanel center = new JPanel(new BorderLayout(12, 12));
         center.add(summaryPanel, BorderLayout.NORTH); center.add(new JScrollPane(table), BorderLayout.CENTER); center.add(new JScrollPane(issuesArea), BorderLayout.SOUTH);
@@ -136,7 +138,9 @@ public final class PayrollReportPanel extends JPanel {
         PayrollReportSummary summary = currentReport.summary();
         StringBuilder builder = new StringBuilder();
         builder.append("Range: ").append(currentReport.startDate()).append(" to ").append(currentReport.endDate()).append('\n');
-        builder.append("Total hours: ").append(summary.totalHours().toDisplayText()).append('\n');
+        builder.append("Total Hours Worked: ").append(summary.totalHoursWorked().toDisplayText()).append('\n');
+        builder.append("Total Hours Expected: ").append(summary.totalHoursExpected().toDisplayText()).append('\n');
+        builder.append("Hours Over/Less: ").append(summary.hoursVarianceLabel()).append('\n');
         builder.append("Regular hours: ").append(summary.regularHours().toDisplayText()).append('\n');
         builder.append("Weekend hours: ").append(summary.weekendHours().toDisplayText()).append('\n');
         builder.append("Double-pay hours: ").append(summary.doublePayHours().toDisplayText()).append('\n');
@@ -144,7 +148,9 @@ public final class PayrollReportPanel extends JPanel {
         builder.append("Paid leave hours: ").append(summary.paidLeaveHours().toDisplayText()).append('\n');
         builder.append("Unpaid hours: ").append(summary.unpaidHours().toDisplayText()).append('\n');
         builder.append("Source gross: ").append(moneyText(summary.sourceCurrency(), summary.sourceGrossTotal())).append('\n');
-        builder.append("Converted gross: ").append(moneyText(summary.displayCurrency(), summary.convertedGrossTotal())).append('\n');
+        builder.append("Calculated Pay: ").append(moneyText(summary.displayCurrency(), summary.convertedGrossTotal())).append('\n');
+        builder.append("Expected Pay: ").append(moneyText(summary.displayCurrency(), summary.expectedConvertedGrossTotal())).append('\n');
+        builder.append("Pay Over/Less: ").append(summary.payVarianceLabel()).append('\n');
         builder.append("Rounding difference: ").append(summary.roundingDifference().toPlainString()).append("\n\n");
         builder.append(String.format("%-12s %-22s %-10s %-14s %-10s %-18s %-18s %s%n", "Date", "Day Type", "Hours", "Category", "Mult", "Source", "Converted", "Explanation"));
         builder.append("----------------------------------------------------------------------------------------------------------------\n");
@@ -169,19 +175,33 @@ public final class PayrollReportPanel extends JPanel {
         currentReport = report;
         tableModel.setRowCount(0);
         for (PayrollDayCalculation c : report.dayCalculations()) {
-            tableModel.addRow(new Object[]{c.workDate(), c.dayType(), c.duration(), c.payCategory(), c.multiplier(), c.sourceCurrency().getCurrencyCode() + " " + c.hourlyRate().toPlainString(), c.sourceAmountText(), c.convertedAmountText(), String.join(", ", c.tags()), String.join(" | ", c.explanations())});
+            tableModel.addRow(new Object[]{c.workDate(), c.dayType(), c.duration(), c.payCategory(), c.multiplier(), c.sourceCurrency().getCurrencyCode() + " " + formatRate(c.hourlyRate()), c.sourceAmountText(), c.convertedAmountText(), String.join(", ", c.tags()), String.join(" | ", c.explanations())});
         }
         renderSummary(report.summary());
         issuesArea.setText(report.issues().isEmpty() ? "No payroll issues for this range. Every calculated day explains the rate, multiplier, and conversion used." : report.issues().stream().map(issue -> "- " + issue).collect(Collectors.joining("\n")));
+        TableSupport.adjustColumnWidthsLater(table);
     }
 
     private void renderSummary(PayrollReportSummary summary) {
         summaryPanel.removeAll();
-        summaryPanel.add(new SummaryCard("Total Hours", summary.totalHours().toString(), summary.calculatedDayCount() + " calculated day(s)"));
-        summaryPanel.add(new SummaryCard("Source Gross", moneyText(summary.sourceCurrency(), summary.sourceGrossTotal()), "Original payroll currency"));
-        summaryPanel.add(new SummaryCard("Converted Gross", moneyText(summary.displayCurrency(), summary.convertedGrossTotal()), "Display currency"));
+        summaryPanel.add(new SummaryCard("Total Hours Worked", summary.totalHoursWorked().toString(), "Expected " + summary.totalHoursExpected() + " | " + summary.hoursVarianceLabel()));
+        summaryPanel.add(new SummaryCard("Calculated Pay", moneyText(summary.displayCurrency(), summary.convertedGrossTotal()), "Expected " + moneyText(summary.displayCurrency(), summary.expectedConvertedGrossTotal())));
+        summaryPanel.add(new SummaryCard("Pay Over/Less", summary.payVarianceLabel(), "Calculated minus expected pay"));
         summaryPanel.add(new SummaryCard("Issues", String.valueOf(summary.issueCount()), "Missing rate/conversion warnings"));
         summaryPanel.revalidate(); summaryPanel.repaint();
+    }
+
+
+    private String formatRate(BigDecimal value) {
+        int scale = 4;
+        try {
+            if (loadUserSettingsUseCase != null) {
+                scale = loadUserSettingsUseCase.execute().rateScale();
+            }
+        } catch (Exception ignored) {
+            // Keep sane default.
+        }
+        return value.setScale(scale, java.math.RoundingMode.HALF_UP).toPlainString();
     }
 
     private String moneyText(Currency currency, BigDecimal amount) { return currency.getCurrencyCode() + " " + amount.toPlainString(); }

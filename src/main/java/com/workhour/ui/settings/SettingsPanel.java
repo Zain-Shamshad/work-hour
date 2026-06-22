@@ -14,6 +14,8 @@ import javax.swing.JOptionPane;
 import javax.swing.JPanel;
 import javax.swing.JTextArea;
 import javax.swing.JTextField;
+import javax.swing.JSpinner;
+import javax.swing.SpinnerNumberModel;
 import java.awt.BorderLayout;
 import java.awt.FlowLayout;
 import java.awt.Font;
@@ -35,11 +37,13 @@ public final class SettingsPanel extends JPanel {
     private final JTextField baseCurrencyField = new JTextField(8);
     private final JTextField displayCurrencyField = new JTextField(8);
     private final JComboBox<Integer> moneyScaleBox = new JComboBox<>(new Integer[]{0, 1, 2, 3, 4, 5, 6, 7, 8});
+    private final JComboBox<Integer> rateScaleBox = new JComboBox<>(new Integer[]{0, 1, 2, 3, 4, 5, 6, 7, 8});
     private final JComboBox<RoundingMode> roundingModeBox = new JComboBox<>(RoundingMode.values());
     private final JComboBox<DayOfWeek> weekStartBox = new JComboBox<>(DayOfWeek.values());
     private final JTextField backupFolderField = new JTextField(38);
     private final JCheckBox autoBackupBeforeRestoreBox = new JCheckBox("Create safety backup before restore");
     private final JComboBox<String> themeBox = new JComboBox<>(new String[]{"LIGHT", "DARK"});
+    private final JSpinner expectedHoursPerDayBox = new JSpinner(new SpinnerNumberModel(8.0d, 0.0d, 24.0d, 0.25d));
     private final JTextArea notesArea = new JTextArea(7, 40);
 
     public SettingsPanel(LoadUserSettingsUseCase loadUserSettingsUseCase, SaveUserSettingsUseCase saveUserSettingsUseCase) {
@@ -93,11 +97,13 @@ public final class SettingsPanel extends JPanel {
         int row = 0;
         addRow(form, gbc, row++, "Base currency", baseCurrencyField);
         addRow(form, gbc, row++, "Display currency", displayCurrencyField);
-        addRow(form, gbc, row++, "Money scale", moneyScaleBox);
+        addRow(form, gbc, row++, "Money amount decimals", moneyScaleBox);
+        addRow(form, gbc, row++, "Rate decimals", rateScaleBox);
         addRow(form, gbc, row++, "Rounding mode", roundingModeBox);
         addRow(form, gbc, row++, "Week starts on", weekStartBox);
         addRow(form, gbc, row++, "Backup folder", backupFolderField);
         addRow(form, gbc, row++, "Restore safety", autoBackupBeforeRestoreBox);
+        addRow(form, gbc, row++, "Expected hours per work day", expectedHoursPerDayBox);
         addRow(form, gbc, row, "Preferred theme", themeBox);
         return form;
     }
@@ -107,7 +113,7 @@ public final class SettingsPanel extends JPanel {
         notesArea.setEditable(false);
         notesArea.setLineWrap(true);
         notesArea.setWrapStyleWord(true);
-        notesArea.setText("Settings are persisted in the local WorkHour database. Currency and rounding settings are saved for report defaults and future payroll policy refinements. Existing payroll calculations still explain their actual rate and conversion source.");
+        notesArea.setText("Settings are persisted in the local WorkHour database. Expected hours per day here are the global fallback; each Profile can override its own expected daily hours. Payroll reports use money/rate decimals from here, and Settings theme is loaded on the next startup.");
         panel.add(new JLabel("Notes"), BorderLayout.NORTH);
         panel.add(notesArea, BorderLayout.CENTER);
         return panel;
@@ -129,11 +135,13 @@ public final class SettingsPanel extends JPanel {
             baseCurrencyField.setText(settings.baseCurrency().getCurrencyCode());
             displayCurrencyField.setText(settings.displayCurrency().getCurrencyCode());
             moneyScaleBox.setSelectedItem(settings.moneyScale());
+            rateScaleBox.setSelectedItem(settings.rateScale());
             roundingModeBox.setSelectedItem(RoundingMode.valueOf(settings.roundingModeName()));
             weekStartBox.setSelectedItem(settings.weekStartDay());
             backupFolderField.setText(settings.backupFolder().toString());
             autoBackupBeforeRestoreBox.setSelected(settings.autoBackupBeforeRestore());
             themeBox.setSelectedItem(settings.themeName());
+            expectedHoursPerDayBox.setValue(settings.expectedWorkMinutesPerDay() / 60.0d);
             notesArea.setText("Settings loaded. Changes are saved only when you click Save Settings.");
         } catch (Exception exception) {
             JOptionPane.showMessageDialog(this, exception.getMessage(), "Settings load error", JOptionPane.ERROR_MESSAGE);
@@ -146,21 +154,30 @@ public final class SettingsPanel extends JPanel {
                     Currency.getInstance(baseCurrencyField.getText().trim().toUpperCase()),
                     Currency.getInstance(displayCurrencyField.getText().trim().toUpperCase()),
                     (Integer) moneyScaleBox.getSelectedItem(),
+                    (Integer) rateScaleBox.getSelectedItem(),
                     ((RoundingMode) roundingModeBox.getSelectedItem()).name(),
                     (DayOfWeek) weekStartBox.getSelectedItem(),
                     Path.of(backupFolderField.getText().trim()),
                     autoBackupBeforeRestoreBox.isSelected(),
-                    String.valueOf(themeBox.getSelectedItem())
+                    String.valueOf(themeBox.getSelectedItem()),
+                    expectedMinutesPerDay(),
+                    loadUserSettingsUseCase.execute().currentProfileId()
             );
             saveUserSettingsUseCase.execute(settings);
             if (afterSaveCallback != null) {
                 afterSaveCallback.accept(settings);
             }
-            notesArea.setText("Settings saved successfully. Audit log entry was written. Theme changes are applied immediately; currency and rounding settings are used the next time reports calculate.");
+            notesArea.setText("Settings saved successfully. Audit log entry was written. Theme changes are applied immediately; currency, amount decimals, and rate decimals are used the next time reports calculate.");
             JOptionPane.showMessageDialog(this, "Settings saved.");
         } catch (Exception exception) {
             JOptionPane.showMessageDialog(this, exception.getMessage(), "Settings save error", JOptionPane.ERROR_MESSAGE);
         }
+    }
+
+    private int expectedMinutesPerDay() {
+        Object value = expectedHoursPerDayBox.getValue();
+        double hours = value instanceof Number number ? number.doubleValue() : Double.parseDouble(String.valueOf(value));
+        return (int) Math.round(hours * 60.0d);
     }
 
     private void chooseBackupFolder() {

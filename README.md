@@ -505,6 +505,7 @@ Ctrl+R  Import Review
 Ctrl+B  Backup / Restore
 Ctrl+,  Settings
 Ctrl+L  Toggle theme
+Ctrl+H  System health
 Ctrl+/  Keyboard shortcuts
 ```
 
@@ -524,6 +525,7 @@ Added a menu bar:
   - Import Review
   - Toggle Light/Dark Theme
 - Help
+  - System Health
   - Keyboard Shortcuts
 
 Settings-aware defaults now include:
@@ -577,3 +579,134 @@ Add final production hardening:
 3. Data migration/version table for future schema upgrades.
 4. Optional encrypted backup support.
 5. More precise role/policy separation if the app becomes multi-user later.
+
+## Phase update: Final hardening + System Health
+
+This milestone adds a practical diagnostics layer so the user can verify that the desktop app is ready before importing, approving, or calculating payroll data.
+
+Added classes:
+
+```text
+com.workhour.domain.diagnostics.HealthCheckStatus
+com.workhour.domain.diagnostics.HealthCheckResult
+com.workhour.domain.diagnostics.SystemHealthReport
+com.workhour.application.repository.SystemHealthRepository
+com.workhour.application.usecase.RunSystemHealthCheckUseCase
+com.workhour.infrastructure.repository.JdbcSystemHealthRepository
+com.workhour.ui.diagnostics.SystemHealthPanel
+```
+
+The new `System Health` sidebar item and Help menu item run checks for:
+
+- Java runtime version.
+- H2 database connection.
+- Required schema tables.
+- Default settings row.
+- Default/active work tags.
+- Negative work-entry durations.
+- Duplicate active work-date versions.
+- Payroll rate coverage for active positive-duration entries.
+- Configured backup folder existence and write access.
+
+The screen supports:
+
+- One-click health check rerun.
+- Sortable results table.
+- Pass / Warning / Fail summary.
+- Recommended action per issue.
+- CSV export of the diagnostic report.
+- `Ctrl+H` shortcut.
+
+Added tests:
+
+```text
+com.workhour.domain.diagnostics.SystemHealthReportTest
+com.workhour.application.usecase.RunSystemHealthCheckUseCaseTest
+com.workhour.infrastructure.repository.JdbcSystemHealthRepositoryTest
+```
+
+This is not a replacement for backups or review workflows. It is a pre-flight safety tool to detect obvious setup and data-integrity problems before payroll reports are exported.
+
+## Recommended verification before real use
+
+Run these in IntelliJ or terminal:
+
+```bash
+mvn clean test
+mvn exec:java
+```
+
+Then in the app:
+
+1. Open `System Health` and confirm there are no `FAIL` rows.
+2. Open `Backup / Restore` and create a backup before your first full import.
+3. Import the `Hours` folder using `Folder Import`.
+4. Save the import as a draft.
+5. Review/correct blocked entries in `Import Review`.
+6. Approve safe entries.
+7. Add a rate in `Rates` before running payroll reports.
+8. Run `System Health` again before exporting payroll reports.
+
+## Profiles, Expected Hours, Dashboard and Business Reports
+
+This build adds profile-aware tracking and expected-hours/pay comparisons.
+
+### Profiles
+
+Use **Profiles** to add multiple people. The top bar profile selector switches the active profile quickly. Final `work_entries` are now scoped by the active profile, and import approval writes approved entries to the active profile.
+
+### Expected hours
+
+Use **Settings** to set **Expected hours per work day**. WorkHour calculates expected hours for weekdays and uses this to show:
+
+- Total Hours Worked
+- Total Hours Expected
+- Over / Less hours
+
+The calculations are shown in the weekly, monthly, yearly, payroll, dashboard, and business report screens.
+
+### Expected pay
+
+Payroll reports now show calculated pay, expected pay, and pay over/less. Expected pay is based on configured expected working time, effective-date hourly rates, currency conversion, display currency, and saved rounding settings.
+
+### Business reports
+
+Use **Business Reports** for combined reporting across all active profiles. The screen supports hours-based and money-based views from a business point of view.
+
+### Table width and padding
+
+Most app tables now use `com.workhour.ui.table.TableSupport`, which auto-adjusts column widths to visible content and applies consistent padding/row height.
+
+## Latest update: dashboard, profiles, billing, attachments, income reports
+
+This update adds a richer dashboard and several business-facing features requested after the profile/expected-hours phase.
+
+### Dashboard
+
+- Dashboard now contains at least three clear sections:
+  - Current Profile Summary with 8 cards.
+  - Calendar Explorer for current month.
+  - Graphical Performance View with worked-vs-expected bars.
+  - Quick Actions for today's entry status, weekly timesheet, monthly calendar, and payroll.
+  - Performance Awareness notes.
+- Today's quick action detects whether today is a configured work day and whether hours are already added.
+- Weekend days are handled as non-expected days unless the user manually adds an exception/work entry.
+
+### Profile-wise expected hours and employee details
+
+- Profiles now have their own expected hours per work day.
+- Settings keeps a global fallback, but the active profile's expected hours are used for weekly, monthly, yearly, dashboard, payroll, and income reports.
+- Profile fields now include role, areas of expertise, skill sets, profile picture path, age, gender, employee code, work/personal email, work/personal contact, LinkedIn/social link, temporary/permanent address, additional details, and notes.
+- Profiles screen can generate a printable employee card and a printable profile report using lightweight HTML output.
+
+### Billing, receipts, attachments, and income reporting
+
+- Billing Documents screen generates professional weekly/monthly/custom invoices to employers and receipts from the employer point of view.
+- Attachments screen lets the user attach invoices, receipts, tax filing documents, salary proof, contracts, or other files to weekly/monthly/yearly/custom records.
+- Income / Lost-Earned Report shows calculated income, expected income, and money lost or extra earned from hours below/above expected.
+
+### Theme and formatting
+
+- Dark theme is now the default seed and fallback.
+- Settings theme still persists and is loaded on startup.
+- Settings now includes Rate decimals so payroll rate display can be limited separately from money amount decimals.

@@ -6,6 +6,8 @@ import com.workhour.application.usecase.SaveWorkTagUseCase;
 import com.workhour.domain.configuration.WorkTag;
 import com.workhour.domain.model.DayType;
 
+import com.workhour.ui.table.TableSupport;
+
 import javax.swing.BorderFactory;
 import javax.swing.JButton;
 import javax.swing.JCheckBox;
@@ -57,8 +59,8 @@ public final class TagManagementPanel extends JPanel {
         JLabel help = new JLabel("Manage flexible tags used by imports, weekly edits, reports, and payroll multipliers.");
 
         dayTypeCombo.setSelectedItem(DayType.CUSTOM_TAGGED_DAY);
-        table.setRowHeight(28);
         table.setAutoCreateRowSorter(true);
+        TableSupport.configureStandardTable(table);
 
         JButton saveButton = new JButton("Add / Update Tag");
         JButton deactivateButton = new JButton("Deactivate Selected");

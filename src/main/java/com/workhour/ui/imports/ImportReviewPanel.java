@@ -13,19 +13,36 @@ import com.workhour.domain.importing.ImportWorkEntryDraft;
 import com.workhour.domain.importing.ImportWorkEntryStatus;
 import com.workhour.domain.model.DayType;
 import com.workhour.domain.value.WorkDuration;
+import com.workhour.ui.table.TableSupport;
 
-import javax.swing.*;
+import javax.swing.BorderFactory;
+import javax.swing.JComboBox;
+import javax.swing.JButton;
+import javax.swing.JLabel;
+import javax.swing.JOptionPane;
+import javax.swing.JPanel;
+import javax.swing.JScrollPane;
+import javax.swing.JSplitPane;
+import javax.swing.JTable;
+import javax.swing.JTextArea;
+import javax.swing.JTextField;
+import javax.swing.ListSelectionModel;
+import javax.swing.SwingUtilities;
+import javax.swing.SwingWorker;
 import javax.swing.table.DefaultTableModel;
-import javax.swing.table.TableCellRenderer;
-import javax.swing.table.TableColumn;
-import java.awt.*;
+import java.awt.BorderLayout;
+import java.awt.FlowLayout;
+import java.awt.Font;
+import java.awt.GridBagConstraints;
+import java.awt.GridBagLayout;
+import java.awt.GridLayout;
+import java.awt.Insets;
 import java.time.LocalDate;
 import java.time.format.DateTimeParseException;
 import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.concurrent.ExecutionException;
-import java.util.concurrent.atomic.AtomicBoolean;
 
 public final class ImportReviewPanel extends JPanel {
 
@@ -37,48 +54,9 @@ public final class ImportReviewPanel extends JPanel {
     private final DefaultTableModel fileModel = readOnlyModel("Status", "Decision", "File", "Range", "Entries", "Issues", "Calculated", "Declared");
     private final DefaultTableModel entryModel = readOnlyModel("Date", "Day", "Type", "Duration", "Cumulative", "Status", "Tags", "Raw Line");
 
-    AtomicBoolean batchTableFirstRendering = new AtomicBoolean(true);
-    private final JTable batchTable =  new JTable(batchModel){
-        @Override
-        public Component prepareRenderer(TableCellRenderer renderer, int row, int column) {
-            Component component = super.prepareRenderer(renderer, row, column);
-            int rendererWidth = component.getPreferredSize().width;
-            TableColumn tableColumn = getColumnModel().getColumn(column);
-            int gap = batchTableFirstRendering.get() ? 20 : 0;
-            batchTableFirstRendering.set(false);
-            tableColumn.setPreferredWidth(Math.max(rendererWidth + getIntercellSpacing().width + gap, tableColumn.getPreferredWidth() + gap));
-            return component;
-        }
-    };
-
-    AtomicBoolean fileTableFirstRendering = new AtomicBoolean(true);
-    private final JTable fileTable =  new JTable(fileModel){
-        @Override
-        public Component prepareRenderer(TableCellRenderer renderer, int row, int column) {
-            Component component = super.prepareRenderer(renderer, row, column);
-            int rendererWidth = component.getPreferredSize().width;
-            TableColumn tableColumn = getColumnModel().getColumn(column);
-            int gap = fileTableFirstRendering.get() ? 20 : 0;
-            fileTableFirstRendering.set(false);
-            tableColumn.setPreferredWidth(Math.max(rendererWidth + getIntercellSpacing().width + gap, tableColumn.getPreferredWidth() + gap));
-            return component;
-        }
-    };
-
-    AtomicBoolean entryTableFirstRendering = new AtomicBoolean(true);
-    private final JTable entryTable =  new JTable(entryModel){
-        @Override
-        public Component prepareRenderer(TableCellRenderer renderer, int row, int column) {
-            Component component = super.prepareRenderer(renderer, row, column);
-            int rendererWidth = component.getPreferredSize().width;
-            TableColumn tableColumn = getColumnModel().getColumn(column);
-            int gap = entryTableFirstRendering.get() ? 20 : 0;
-            entryTableFirstRendering.set(false);
-            tableColumn.setPreferredWidth(Math.max(rendererWidth + getIntercellSpacing().width + gap, tableColumn.getPreferredWidth() + gap));
-            return component;
-        }
-    };
-
+    private final JTable batchTable = new JTable(batchModel);
+    private final JTable fileTable = new JTable(fileModel);
+    private final JTable entryTable = new JTable(entryModel);
     private final JTextArea detailsArea = new JTextArea();
     private final JButton refreshButton = new JButton("Refresh");
     private final JButton correctEntryButton = new JButton("Correct Selected Entry");
@@ -144,7 +122,7 @@ public final class ImportReviewPanel extends JPanel {
                 tablePanel("Recent Import Batches", batchTable),
                 tablePanel("Files in Selected Batch", fileTable)
         );
-        topSplit.setResizeWeight(0.85);
+        topSplit.setResizeWeight(0.45);
 
         JSplitPane bottomSplit = new JSplitPane(
                 JSplitPane.HORIZONTAL_SPLIT,
@@ -154,7 +132,7 @@ public final class ImportReviewPanel extends JPanel {
         bottomSplit.setResizeWeight(0.70);
 
         JSplitPane mainSplit = new JSplitPane(JSplitPane.VERTICAL_SPLIT, topSplit, bottomSplit);
-        mainSplit.setResizeWeight(0.85);
+        mainSplit.setResizeWeight(0.52);
 
         add(header, BorderLayout.NORTH);
         add(mainSplit, BorderLayout.CENTER);
@@ -192,7 +170,6 @@ public final class ImportReviewPanel extends JPanel {
     }
 
     private void configureTable(JTable table) {
-        table.setAutoResizeMode(JTable.AUTO_RESIZE_OFF);
         table.setSelectionMode(ListSelectionModel.SINGLE_SELECTION);
         table.setRowHeight(26);
         table.getTableHeader().setReorderingAllowed(false);
@@ -211,7 +188,7 @@ public final class ImportReviewPanel extends JPanel {
         loadBatches(-1, -1, -1);
     }
 
-    private void loadBatches(int batch, int file, int entry) {
+    private void loadBatches(int batchRowToRestore, int fileRowToRestore, int entryRowToRestore) {
         refreshButton.setEnabled(false);
         approveButton.setEnabled(false);
         correctEntryButton.setEnabled(false);
@@ -234,20 +211,13 @@ public final class ImportReviewPanel extends JPanel {
                             ? "No import drafts found. Use Folder Import > Preview Import > Save Draft first."
                             : "Select a batch to review its files.");
 
-
-                    SwingUtilities.invokeLater(()->{
-                        try{
-                            if(batch == -1)
-                                return;
-                            batchTable.setRowSelectionInterval(batch, batch);
-                            batchTable.repaint();
-
-                            loadFilesForSelectedBatch(file, entry);
-                        }catch (Exception ignore){
-                            ignore.printStackTrace();
-                        }
-                    });
-
+                    if (batchRowToRestore >= 0 && batchRowToRestore < batchTable.getRowCount()) {
+                        SwingUtilities.invokeLater(() -> {
+                            batchTable.setRowSelectionInterval(batchRowToRestore, batchRowToRestore);
+                            batchTable.scrollRectToVisible(batchTable.getCellRect(batchRowToRestore, 0, true));
+                            loadFilesForSelectedBatch(fileRowToRestore, entryRowToRestore);
+                        });
+                    }
                 } catch (InterruptedException exception) {
                     Thread.currentThread().interrupt();
                     detailsArea.setText("Loading import batches was interrupted.");
@@ -263,7 +233,7 @@ public final class ImportReviewPanel extends JPanel {
         loadFilesForSelectedBatch(-1, -1);
     }
 
-    private void loadFilesForSelectedBatch(int file, int entry) {
+    private void loadFilesForSelectedBatch(int fileRowToRestore, int entryRowToRestore) {
         ImportBatchSummary batch = selectedBatch();
         if (batch == null) {
             return;
@@ -288,12 +258,13 @@ public final class ImportReviewPanel extends JPanel {
                     files = get();
                     renderFiles();
                     detailsArea.setText(formatBatchDetails(batch));
-                    if(file == -1)
-                        return;
-
-                    fileTable.setRowSelectionInterval(file, file);
-                    fileTable.repaint();
-                    loadEntriesForSelectedFile(entry);
+                    if (fileRowToRestore >= 0 && fileRowToRestore < fileTable.getRowCount()) {
+                        SwingUtilities.invokeLater(() -> {
+                            fileTable.setRowSelectionInterval(fileRowToRestore, fileRowToRestore);
+                            fileTable.scrollRectToVisible(fileTable.getCellRect(fileRowToRestore, 0, true));
+                            loadEntriesForSelectedFile(entryRowToRestore);
+                        });
+                    }
                 } catch (InterruptedException exception) {
                     Thread.currentThread().interrupt();
                     detailsArea.setText("Loading files was interrupted.");
@@ -309,7 +280,7 @@ public final class ImportReviewPanel extends JPanel {
         loadEntriesForSelectedFile(-1);
     }
 
-    private void loadEntriesForSelectedFile(int entry) {
+    private void loadEntriesForSelectedFile(int entryRowToRestore) {
         ImportFileReviewRow file = selectedFile();
         if (file == null) {
             return;
@@ -332,11 +303,13 @@ public final class ImportReviewPanel extends JPanel {
                     renderEntries();
                     updateCorrectButtonState();
                     detailsArea.setText(formatFileDetails(file));
-
-                    if(entry == -1)
-                        return;
-                    entryTable.setRowSelectionInterval(entry, entry);
-                    entryTable.repaint();
+                    if (entryRowToRestore >= 0 && entryRowToRestore < entryTable.getRowCount()) {
+                        SwingUtilities.invokeLater(() -> {
+                            entryTable.setRowSelectionInterval(entryRowToRestore, entryRowToRestore);
+                            entryTable.scrollRectToVisible(entryTable.getCellRect(entryRowToRestore, 0, true));
+                            updateCorrectButtonState();
+                        });
+                    }
                 } catch (InterruptedException exception) {
                     Thread.currentThread().interrupt();
                     detailsArea.setText("Loading entries was interrupted.");
@@ -359,10 +332,9 @@ public final class ImportReviewPanel extends JPanel {
             return;
         }
 
-
-        var topRow = batchTable.getSelectedRow();
-        var fileRow = fileTable.getSelectedRow();
-        var entryRow = entryTable.getSelectedRow();
+        int batchRow = batchTable.getSelectedRow();
+        int fileRow = fileTable.getSelectedRow();
+        int entryRow = entryTable.getSelectedRow();
 
         Optional<ImportEntryCorrectionCommand> command = showCorrectionDialog(entry);
         if (command.isEmpty()) {
@@ -386,8 +358,7 @@ public final class ImportReviewPanel extends JPanel {
                 try {
                     ImportEntryCorrectionResult result = get();
                     detailsArea.setText(formatCorrectionResult(result));
-                    loadBatches(topRow, fileRow, entryRow);
-
+                    loadBatches(batchRow, fileRow, entryRow);
                 } catch (InterruptedException exception) {
                     Thread.currentThread().interrupt();
                     detailsArea.setText("Manual correction was interrupted.");
@@ -553,6 +524,7 @@ public final class ImportReviewPanel extends JPanel {
                     batch.rootFolder()
             });
         }
+        TableSupport.adjustColumnWidthsLater(batchTable);
     }
 
     private void renderFiles() {
@@ -569,6 +541,7 @@ public final class ImportReviewPanel extends JPanel {
                     file.declaredTotal().map(Object::toString).orElse("-")
             });
         }
+        TableSupport.adjustColumnWidthsLater(fileTable);
     }
 
     private void renderEntries() {
@@ -585,6 +558,7 @@ public final class ImportReviewPanel extends JPanel {
                     entry.rawLine()
             });
         }
+        TableSupport.adjustColumnWidthsLater(entryTable);
     }
 
     private ImportBatchSummary selectedBatch() {

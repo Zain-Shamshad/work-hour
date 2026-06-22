@@ -1,6 +1,8 @@
 package com.workhour.application.usecase;
 
 import com.workhour.application.repository.WorkEntryRepository;
+import com.workhour.application.repository.UserSettingsRepository;
+import com.workhour.domain.settings.UserSettings;
 import com.workhour.application.yearly.YearlyDashboard;
 import com.workhour.application.yearly.YearlyDashboardSummary;
 import com.workhour.application.yearly.YearlyMonthSummary;
@@ -24,9 +26,15 @@ import java.util.stream.Collectors;
 public final class LoadYearlyDashboardUseCase {
 
     private final WorkEntryRepository workEntryRepository;
+    private final UserSettingsRepository userSettingsRepository;
 
     public LoadYearlyDashboardUseCase(WorkEntryRepository workEntryRepository) {
+        this(workEntryRepository, null);
+    }
+
+    public LoadYearlyDashboardUseCase(WorkEntryRepository workEntryRepository, UserSettingsRepository userSettingsRepository) {
         this.workEntryRepository = Objects.requireNonNull(workEntryRepository, "workEntryRepository cannot be null");
+        this.userSettingsRepository = userSettingsRepository;
     }
 
     public YearlyDashboard execute(Year year) {
@@ -112,9 +120,13 @@ public final class LoadYearlyDashboardUseCase {
             }
         }
 
+        ExpectedHoursCalculator expectedCalculator = new ExpectedHoursCalculator(loadSettings());
+        WorkDuration expected = expectedCalculator.expectedForRange(month.atDay(1), month.atEndOfMonth());
         return new YearlyMonthSummary(
                 month,
                 total,
+                expected,
+                expectedCalculator.varianceLabel(total, expected),
                 paid,
                 unpaid,
                 weekday,
@@ -162,9 +174,16 @@ public final class LoadYearlyDashboardUseCase {
                 .map(YearlyMonthSummary::month);
 
         WorkDuration averageWeeklyDuration = WorkDuration.ofMinutes((total.totalMinutes() + 26) / 52);
+        WorkDuration expected = WorkDuration.zero();
+        for (YearlyMonthSummary month : months) {
+            expected = expected.plus(month.totalHoursExpected());
+        }
+        ExpectedHoursCalculator expectedCalculator = new ExpectedHoursCalculator(loadSettings());
 
         return new YearlyDashboardSummary(
                 total,
+                expected,
+                expectedCalculator.varianceLabel(total, expected),
                 paid,
                 unpaid,
                 averageWeeklyDuration,
@@ -177,6 +196,17 @@ public final class LoadYearlyDashboardUseCase {
                 specialLeaveCount,
                 warningCount
         );
+    }
+
+    private UserSettings loadSettings() {
+        if (userSettingsRepository == null) {
+            return UserSettings.defaults();
+        }
+        try {
+            return userSettingsRepository.load();
+        } catch (RuntimeException exception) {
+            return UserSettings.defaults();
+        }
     }
 
     private boolean isWeekend(LocalDate date) {

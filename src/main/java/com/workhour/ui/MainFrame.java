@@ -26,6 +26,15 @@ import com.workhour.application.usecase.LoadYearlyDashboardUseCase;
 import com.workhour.application.usecase.PreviewFolderImportUseCase;
 import com.workhour.application.usecase.SaveImportDraftUseCase;
 import com.workhour.application.usecase.SaveWeeklyEntryUseCase;
+import com.workhour.application.usecase.RunSystemHealthCheckUseCase;
+import com.workhour.application.usecase.LoadProfilesUseCase;
+import com.workhour.application.usecase.SaveProfileUseCase;
+import com.workhour.application.usecase.DeactivateProfileUseCase;
+import com.workhour.application.usecase.SwitchProfileUseCase;
+import com.workhour.application.usecase.LoadDashboardSummaryUseCase;
+import com.workhour.application.usecase.LoadBusinessReportUseCase;
+import com.workhour.application.usecase.LoadAttachmentsUseCase;
+import com.workhour.application.usecase.SaveAttachmentUseCase;
 import com.workhour.domain.importing.FolderImportPreview;
 import com.workhour.domain.importing.ImportDraftFileResult;
 import com.workhour.domain.importing.ImportDraftSaveResult;
@@ -44,7 +53,18 @@ import com.workhour.infrastructure.repository.JdbcWorkTagRepository;
 import com.workhour.infrastructure.repository.JdbcHolidayRepository;
 import com.workhour.infrastructure.repository.JdbcAuditLogRepository;
 import com.workhour.infrastructure.repository.JdbcUserSettingsRepository;
+import com.workhour.infrastructure.repository.JdbcSystemHealthRepository;
+import com.workhour.infrastructure.repository.JdbcProfileRepository;
+import com.workhour.infrastructure.repository.JdbcBusinessReportRepository;
+import com.workhour.infrastructure.repository.JdbcRecordAttachmentRepository;
 import com.workhour.infrastructure.backup.H2DatabaseBackupRepository;
+import com.workhour.ui.dashboard.DashboardPanel;
+import com.workhour.ui.profile.ProfileManagementPanel;
+import com.workhour.ui.reports.BusinessReportsPanel;
+import com.workhour.ui.reports.IncomeReportPanel;
+import com.workhour.ui.attachments.AttachmentManagementPanel;
+import com.workhour.ui.billing.BillingDocumentPanel;
+import com.workhour.domain.profile.Profile;
 import com.workhour.ui.components.SummaryCard;
 import com.workhour.ui.imports.ImportReviewPanel;
 import com.workhour.ui.calendar.MonthlyCalendarPanel;
@@ -56,6 +76,7 @@ import com.workhour.ui.configuration.HolidayManagementPanel;
 import com.workhour.ui.audit.AuditLogPanel;
 import com.workhour.ui.backup.BackupRestorePanel;
 import com.workhour.ui.settings.SettingsPanel;
+import com.workhour.ui.diagnostics.SystemHealthPanel;
 import com.workhour.ui.shortcut.KeyboardShortcutInstaller;
 import com.workhour.ui.theme.AppTheme;
 import com.workhour.ui.timesheet.WeeklyTimesheetPanel;
@@ -67,6 +88,7 @@ import javax.swing.BorderFactory;
 import javax.swing.JButton;
 import javax.swing.JFileChooser;
 import javax.swing.JFrame;
+import javax.swing.JComboBox;
 import javax.swing.JLabel;
 import javax.swing.JMenu;
 import javax.swing.JMenuBar;
@@ -108,14 +130,18 @@ public final class MainFrame extends JFrame {
     private final JdbcHolidayRepository holidayRepository = new JdbcHolidayRepository(databaseManager);
     private final JdbcAuditLogRepository auditLogRepository = new JdbcAuditLogRepository(databaseManager);
     private final JdbcUserSettingsRepository userSettingsRepository = new JdbcUserSettingsRepository(databaseManager);
+    private final JdbcSystemHealthRepository systemHealthRepository = new JdbcSystemHealthRepository(databaseManager);
+    private final JdbcProfileRepository profileRepository = new JdbcProfileRepository(databaseManager);
+    private final JdbcBusinessReportRepository businessReportRepository = new JdbcBusinessReportRepository(databaseManager);
+    private final JdbcRecordAttachmentRepository recordAttachmentRepository = new JdbcRecordAttachmentRepository(databaseManager);
     private final H2DatabaseBackupRepository databaseBackupRepository = new H2DatabaseBackupRepository(databaseManager);
     private final LoadImportReviewUseCase loadImportReviewUseCase = new LoadImportReviewUseCase(importReviewRepository);
     private final ApproveImportBatchUseCase approveImportBatchUseCase = new ApproveImportBatchUseCase(importReviewRepository);
     private final CorrectImportEntryUseCase correctImportEntryUseCase = new CorrectImportEntryUseCase(importReviewRepository);
-    private final LoadWeeklyTimesheetUseCase loadWeeklyTimesheetUseCase = new LoadWeeklyTimesheetUseCase(workEntryRepository);
+    private final LoadWeeklyTimesheetUseCase loadWeeklyTimesheetUseCase = new LoadWeeklyTimesheetUseCase(workEntryRepository, userSettingsRepository);
     private final SaveWeeklyEntryUseCase saveWeeklyEntryUseCase = new SaveWeeklyEntryUseCase(workEntryRepository);
-    private final LoadMonthlyCalendarUseCase loadMonthlyCalendarUseCase = new LoadMonthlyCalendarUseCase(workEntryRepository);
-    private final LoadYearlyDashboardUseCase loadYearlyDashboardUseCase = new LoadYearlyDashboardUseCase(workEntryRepository);
+    private final LoadMonthlyCalendarUseCase loadMonthlyCalendarUseCase = new LoadMonthlyCalendarUseCase(workEntryRepository, userSettingsRepository);
+    private final LoadYearlyDashboardUseCase loadYearlyDashboardUseCase = new LoadYearlyDashboardUseCase(workEntryRepository, userSettingsRepository);
     private final LoadPayrollReportUseCase loadPayrollReportUseCase = new LoadPayrollReportUseCase(workEntryRepository, ratePeriodRepository, currencyRateRepository, workTagRepository, userSettingsRepository);
     private final LoadRatePeriodsUseCase loadRatePeriodsUseCase = new LoadRatePeriodsUseCase(ratePeriodRepository);
     private final SaveRatePeriodUseCase saveRatePeriodUseCase = new SaveRatePeriodUseCase(ratePeriodRepository);
@@ -133,6 +159,17 @@ public final class MainFrame extends JFrame {
     private final RestoreDatabaseBackupUseCase restoreDatabaseBackupUseCase = new RestoreDatabaseBackupUseCase(databaseBackupRepository);
     private final LoadUserSettingsUseCase loadUserSettingsUseCase = new LoadUserSettingsUseCase(userSettingsRepository);
     private final SaveUserSettingsUseCase saveUserSettingsUseCase = new SaveUserSettingsUseCase(userSettingsRepository);
+    private final RunSystemHealthCheckUseCase runSystemHealthCheckUseCase = new RunSystemHealthCheckUseCase(systemHealthRepository);
+    private final LoadProfilesUseCase loadProfilesUseCase = new LoadProfilesUseCase(profileRepository);
+    private final SaveProfileUseCase saveProfileUseCase = new SaveProfileUseCase(profileRepository);
+    private final DeactivateProfileUseCase deactivateProfileUseCase = new DeactivateProfileUseCase(profileRepository);
+    private final SwitchProfileUseCase switchProfileUseCase = new SwitchProfileUseCase(profileRepository, userSettingsRepository);
+    private final LoadDashboardSummaryUseCase loadDashboardSummaryUseCase = new LoadDashboardSummaryUseCase(workEntryRepository, userSettingsRepository, profileRepository, loadPayrollReportUseCase);
+    private final LoadBusinessReportUseCase loadBusinessReportUseCase = new LoadBusinessReportUseCase(businessReportRepository);
+    private final LoadAttachmentsUseCase loadAttachmentsUseCase = new LoadAttachmentsUseCase(recordAttachmentRepository);
+    private final SaveAttachmentUseCase saveAttachmentUseCase = new SaveAttachmentUseCase(recordAttachmentRepository);
+    private final JComboBox<Profile> profileBox = new JComboBox<>();
+    private boolean updatingProfileBox;
 
     private Path selectedImportFolder;
     private FolderImportPreview lastImportPreview;
@@ -183,10 +220,15 @@ public final class MainFrame extends JFrame {
         viewMenu.add(menuItem("Payroll Reports", KeyEvent.VK_5, this::showPayrollReports));
         viewMenu.add(menuItem("Folder Import", KeyEvent.VK_I, this::showFolderImport));
         viewMenu.add(menuItem("Import Review", KeyEvent.VK_R, this::showImportReview));
+        viewMenu.add(menuItem("Business Reports", KeyEvent.VK_6, this::showBusinessReports));
+        viewMenu.add(menuItem("Income Report", KeyEvent.VK_7, this::showIncomeReport));
+        viewMenu.add(menuItem("Billing Documents", KeyEvent.VK_8, this::showBillingDocuments));
+        viewMenu.add(menuItem("Attachments", KeyEvent.VK_9, this::showAttachments));
         viewMenu.addSeparator();
         viewMenu.add(menuItem("Toggle Light/Dark Theme", KeyEvent.VK_L, this::switchTheme));
 
         JMenu helpMenu = new JMenu("Help");
+        helpMenu.add(menuItem("System Health", KeyEvent.VK_H, this::showSystemHealth));
         helpMenu.add(menuItem("Keyboard Shortcuts", KeyEvent.VK_SLASH, this::showKeyboardShortcuts));
 
         menuBar.add(fileMenu);
@@ -211,10 +253,53 @@ public final class MainFrame extends JFrame {
         shortcuts.bind("payroll", KeyStroke.getKeyStroke(KeyEvent.VK_5, InputEvent.CTRL_DOWN_MASK), this::showPayrollReports);
         shortcuts.bind("folderImport", KeyStroke.getKeyStroke(KeyEvent.VK_I, InputEvent.CTRL_DOWN_MASK), this::showFolderImport);
         shortcuts.bind("importReview", KeyStroke.getKeyStroke(KeyEvent.VK_R, InputEvent.CTRL_DOWN_MASK), this::showImportReview);
+        shortcuts.bind("businessReports", KeyStroke.getKeyStroke(KeyEvent.VK_6, InputEvent.CTRL_DOWN_MASK), this::showBusinessReports);
+        shortcuts.bind("incomeReport", KeyStroke.getKeyStroke(KeyEvent.VK_7, InputEvent.CTRL_DOWN_MASK), this::showIncomeReport);
+        shortcuts.bind("billingDocuments", KeyStroke.getKeyStroke(KeyEvent.VK_8, InputEvent.CTRL_DOWN_MASK), this::showBillingDocuments);
+        shortcuts.bind("attachments", KeyStroke.getKeyStroke(KeyEvent.VK_9, InputEvent.CTRL_DOWN_MASK), this::showAttachments);
         shortcuts.bind("backupRestore", KeyStroke.getKeyStroke(KeyEvent.VK_B, InputEvent.CTRL_DOWN_MASK), this::showBackupRestore);
         shortcuts.bind("settings", KeyStroke.getKeyStroke(KeyEvent.VK_COMMA, InputEvent.CTRL_DOWN_MASK), this::showSettings);
         shortcuts.bind("theme", KeyStroke.getKeyStroke(KeyEvent.VK_L, InputEvent.CTRL_DOWN_MASK), this::switchTheme);
+        shortcuts.bind("systemHealth", KeyStroke.getKeyStroke(KeyEvent.VK_H, InputEvent.CTRL_DOWN_MASK), this::showSystemHealth);
         shortcuts.bind("help", KeyStroke.getKeyStroke(KeyEvent.VK_SLASH, InputEvent.CTRL_DOWN_MASK), this::showKeyboardShortcuts);
+    }
+
+    private void reloadProfileBox() {
+        try {
+            updatingProfileBox = true;
+            profileBox.removeAllItems();
+            UserSettings settings = loadUserSettingsUseCase.execute();
+            Profile selected = null;
+            for (Profile profile : loadProfilesUseCase.execute()) {
+                profileBox.addItem(profile);
+                if (profile.id().equals(settings.currentProfileId())) {
+                    selected = profile;
+                }
+            }
+            if (selected != null) {
+                profileBox.setSelectedItem(selected);
+            }
+        } catch (Exception ignored) {
+            // The rest of the app can still run if the profile selector cannot refresh.
+        } finally {
+            updatingProfileBox = false;
+        }
+    }
+
+    private void switchProfileFromCombo() {
+        if (updatingProfileBox) {
+            return;
+        }
+        Profile selected = (Profile) profileBox.getSelectedItem();
+        if (selected == null) {
+            return;
+        }
+        try {
+            switchProfileUseCase.execute(selected.id());
+            showDashboard();
+        } catch (Exception exception) {
+            JOptionPane.showMessageDialog(this, exception.getMessage(), "Profile switch error", JOptionPane.ERROR_MESSAGE);
+        }
     }
 
     private void showKeyboardShortcuts() {
@@ -226,9 +311,14 @@ public final class MainFrame extends JFrame {
                         "Ctrl+5  Payroll Reports\n" +
                         "Ctrl+I  Folder Import\n" +
                         "Ctrl+R  Import Review\n" +
+                        "Ctrl+6  Business Reports\n" +
+                        "Ctrl+7  Income Report\n" +
+                        "Ctrl+8  Billing Documents\n" +
+                        "Ctrl+9  Attachments\n" +
                         "Ctrl+B  Backup / Restore\n" +
                         "Ctrl+,  Settings\n" +
                         "Ctrl+L  Toggle theme\n" +
+                        "Ctrl+H  System health\n" +
                         "Ctrl+/  Keyboard shortcuts",
                 "WorkHour Keyboard Shortcuts",
                 JOptionPane.INFORMATION_MESSAGE);
@@ -240,8 +330,8 @@ public final class MainFrame extends JFrame {
             ThemeManager.applyTheme(preferredTheme);
             syncThemeSwitch(preferredTheme);
         } catch (Exception exception) {
-            ThemeManager.applyTheme(AppTheme.LIGHT);
-            syncThemeSwitch(AppTheme.LIGHT);
+            ThemeManager.applyTheme(AppTheme.DARK);
+            syncThemeSwitch(AppTheme.DARK);
         }
     }
 
@@ -263,7 +353,12 @@ public final class MainFrame extends JFrame {
 
         JPanel rightPanel = new JPanel(new FlowLayout(FlowLayout.RIGHT, 8, 0));
         themeSwitch.addActionListener(event -> switchTheme());
+        profileBox.setPrototypeDisplayValue(new Profile(com.workhour.domain.settings.UserSettings.DEFAULT_PROFILE_ID, "Default Profile     ", "", true));
+        profileBox.addActionListener(event -> switchProfileFromCombo());
+        reloadProfileBox();
         rightPanel.add(subtitle);
+        rightPanel.add(new JLabel("Profile:"));
+        rightPanel.add(profileBox);
         rightPanel.add(themeSwitch);
 
         panel.add(title, BorderLayout.WEST);
@@ -284,12 +379,18 @@ public final class MainFrame extends JFrame {
         panel.add(navButton("Payroll Reports"));
         panel.add(navButton("Folder Import"));
         panel.add(navButton("Import Review"));
+        panel.add(navButton("Profiles"));
+        panel.add(navButton("Business Reports"));
+        panel.add(navButton("Income Report"));
+        panel.add(navButton("Billing Documents"));
+        panel.add(navButton("Attachments"));
         panel.add(navButton("Rates"));
         panel.add(navButton("Currency"));
         panel.add(navButton("Tags"));
         panel.add(navButton("Holidays"));
         panel.add(navButton("Audit Log"));
         panel.add(navButton("Backup / Restore"));
+        panel.add(navButton("System Health"));
         panel.add(navButton("Settings"));
 
         return panel;
@@ -318,6 +419,16 @@ public final class MainFrame extends JFrame {
                 showFolderImport();
             } else if ("Import Review".equals(text)) {
                 showImportReview();
+            } else if ("Profiles".equals(text)) {
+                showProfiles();
+            } else if ("Business Reports".equals(text)) {
+                showBusinessReports();
+            } else if ("Income Report".equals(text)) {
+                showIncomeReport();
+            } else if ("Billing Documents".equals(text)) {
+                showBillingDocuments();
+            } else if ("Attachments".equals(text)) {
+                showAttachments();
             } else if ("Tags".equals(text)) {
                 showTags();
             } else if ("Holidays".equals(text)) {
@@ -326,6 +437,8 @@ public final class MainFrame extends JFrame {
                 showAuditLog();
             } else if ("Backup / Restore".equals(text)) {
                 showBackupRestore();
+            } else if ("System Health".equals(text)) {
+                showSystemHealth();
             } else if ("Settings".equals(text)) {
                 showSettings();
             } else {
@@ -345,7 +458,12 @@ public final class MainFrame extends JFrame {
             case "Payroll Reports" -> "Ctrl+5";
             case "Folder Import" -> "Ctrl+I";
             case "Import Review" -> "Ctrl+R";
+            case "Business Reports" -> "Ctrl+6";
+            case "Income Report" -> "Ctrl+7";
+            case "Billing Documents" -> "Ctrl+8";
+            case "Attachments" -> "Ctrl+9";
             case "Backup / Restore" -> "Ctrl+B";
+            case "System Health" -> "Ctrl+H";
             case "Settings" -> "Ctrl+,";
             default -> "";
         };
@@ -353,26 +471,7 @@ public final class MainFrame extends JFrame {
 
     private void showDashboard() {
         contentPanel.removeAll();
-
-        JPanel summaryPanel = new JPanel(new GridLayout(1, 4, 12, 12));
-        summaryPanel.add(new SummaryCard("This Week", "0h 00m", "No entries yet"));
-        summaryPanel.add(new SummaryCard("This Month", "0h 00m", "Ready for import"));
-        summaryPanel.add(new SummaryCard("Gross Pay", "0.00", "No rate configured"));
-        summaryPanel.add(new SummaryCard("Validation", "Clean", "No issues"));
-
-        JPanel center = new JPanel(new BorderLayout(12, 12));
-        JLabel welcome = new JLabel(
-                "<html><h1>Welcome to WorkHour</h1>" +
-                        "<p>Enterprise-grade timesheet, import, validation, and payroll reporting system.</p>" +
-                        "<p>The folder importer previews your existing cumulative weekly .txt files without requiring you to change the format.</p>" +
-                        "<p>Import drafts are stored in the local H2 database under your user profile and are not posted to final work entries until approval.</p></html>"
-        );
-        welcome.setBorder(BorderFactory.createEmptyBorder(18, 18, 18, 18));
-
-        center.add(summaryPanel, BorderLayout.NORTH);
-        center.add(welcome, BorderLayout.CENTER);
-
-        contentPanel.add(center, BorderLayout.CENTER);
+        contentPanel.add(new DashboardPanel(loadDashboardSummaryUseCase, this::showWeeklyTimesheet, this::showMonthlyCalendar, this::showPayrollReports), BorderLayout.CENTER);
         refreshContent();
     }
 
@@ -609,6 +708,37 @@ public final class MainFrame extends JFrame {
         refreshContent();
     }
 
+    private void showProfiles() {
+        contentPanel.removeAll();
+        contentPanel.add(new ProfileManagementPanel(loadProfilesUseCase, saveProfileUseCase, deactivateProfileUseCase), BorderLayout.CENTER);
+        refreshContent();
+        reloadProfileBox();
+    }
+
+    private void showBusinessReports() {
+        contentPanel.removeAll();
+        contentPanel.add(new BusinessReportsPanel(loadBusinessReportUseCase), BorderLayout.CENTER);
+        refreshContent();
+    }
+
+    private void showIncomeReport() {
+        contentPanel.removeAll();
+        contentPanel.add(new IncomeReportPanel(loadPayrollReportUseCase, loadUserSettingsUseCase), BorderLayout.CENTER);
+        refreshContent();
+    }
+
+    private void showBillingDocuments() {
+        contentPanel.removeAll();
+        contentPanel.add(new BillingDocumentPanel(loadPayrollReportUseCase, loadUserSettingsUseCase, loadProfilesUseCase), BorderLayout.CENTER);
+        refreshContent();
+    }
+
+    private void showAttachments() {
+        contentPanel.removeAll();
+        contentPanel.add(new AttachmentManagementPanel(loadAttachmentsUseCase, saveAttachmentUseCase, loadUserSettingsUseCase), BorderLayout.CENTER);
+        refreshContent();
+    }
+
     private void showRates() {
         contentPanel.removeAll();
         contentPanel.add(new RateManagementPanel(loadRatePeriodsUseCase, saveRatePeriodUseCase), BorderLayout.CENTER);
@@ -642,6 +772,13 @@ public final class MainFrame extends JFrame {
     private void showBackupRestore() {
         contentPanel.removeAll();
         contentPanel.add(new BackupRestorePanel(backupDatabaseUseCase, restoreDatabaseBackupUseCase, loadUserSettingsUseCase), BorderLayout.CENTER);
+        refreshContent();
+    }
+
+
+    private void showSystemHealth() {
+        contentPanel.removeAll();
+        contentPanel.add(new SystemHealthPanel(runSystemHealthCheckUseCase), BorderLayout.CENTER);
         refreshContent();
     }
 
@@ -687,16 +824,7 @@ public final class MainFrame extends JFrame {
     private void savePreferredTheme(AppTheme selectedTheme) {
         try {
             UserSettings current = loadUserSettingsUseCase.execute();
-            UserSettings updated = new UserSettings(
-                    current.baseCurrency(),
-                    current.displayCurrency(),
-                    current.moneyScale(),
-                    current.roundingModeName(),
-                    current.weekStartDay(),
-                    current.backupFolder(),
-                    current.autoBackupBeforeRestore(),
-                    selectedTheme.name()
-            );
+            UserSettings updated = current.withTheme(selectedTheme.name());
             saveUserSettingsUseCase.execute(updated);
         } catch (Exception exception) {
             JOptionPane.showMessageDialog(this,

@@ -8,6 +8,8 @@ import com.workhour.domain.configuration.Holiday;
 import com.workhour.domain.model.DayType;
 import com.workhour.domain.value.WorkDuration;
 
+import com.workhour.ui.table.TableSupport;
+
 import javax.swing.BorderFactory;
 import javax.swing.JButton;
 import javax.swing.JComboBox;
@@ -66,8 +68,8 @@ public final class HolidayManagementPanel extends JPanel {
         JLabel help = new JLabel("Configure paid holidays, unpaid holidays, fatherhood leave, gift leave, sick leave, and weekend exceptions.");
 
         dayTypeCombo.setSelectedItem(DayType.PAID_HOLIDAY);
-        table.setRowHeight(28);
         table.setAutoCreateRowSorter(true);
+        TableSupport.configureStandardTable(table);
 
         JButton saveButton = new JButton("Add / Update Holiday");
         JButton applyButton = new JButton("Apply Selected To Timesheet");

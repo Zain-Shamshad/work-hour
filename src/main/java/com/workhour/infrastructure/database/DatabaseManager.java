@@ -52,9 +52,11 @@ public final class DatabaseManager {
 
     public void initializeSchema() {
         try (Connection connection = openConnection(); Statement statement = connection.createStatement()) {
+            createProfilesTable(statement);
             statement.execute("""
                     CREATE TABLE IF NOT EXISTS work_entries (
                         id VARCHAR(36) PRIMARY KEY,
+                        profile_id VARCHAR(36) NOT NULL DEFAULT '00000000-0000-0000-0000-000000000001',
                         work_date DATE NOT NULL,
                         day_type VARCHAR(60) NOT NULL,
                         duration_minutes INTEGER NOT NULL,
@@ -71,10 +73,11 @@ public final class DatabaseManager {
                     """);
 
             migrateWorkEntriesForConflictVersions(statement);
+            migrateProfileAwareTables(statement);
 
             statement.execute("""
-                    CREATE INDEX IF NOT EXISTS idx_work_entries_work_date
-                    ON work_entries(work_date)
+                    CREATE INDEX IF NOT EXISTS idx_work_entries_profile_work_date
+                    ON work_entries(profile_id, work_date)
                     """);
 
             statement.execute("""
@@ -241,6 +244,25 @@ public final class DatabaseManager {
 
 
             statement.execute("""
+                    CREATE TABLE IF NOT EXISTS record_attachments (
+                        id VARCHAR(36) PRIMARY KEY,
+                        profile_id VARCHAR(36) NOT NULL DEFAULT '00000000-0000-0000-0000-000000000001',
+                        period_type VARCHAR(40) NOT NULL,
+                        period_start DATE NOT NULL,
+                        period_end DATE NOT NULL,
+                        document_type VARCHAR(80) NOT NULL,
+                        file_path CLOB NOT NULL,
+                        description CLOB,
+                        created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
+                    )
+                    """);
+
+            statement.execute("""
+                    CREATE INDEX IF NOT EXISTS idx_record_attachments_profile_period
+                    ON record_attachments(profile_id, period_start, period_end)
+                    """);
+
+            statement.execute("""
                     CREATE TABLE IF NOT EXISTS settings (
                         id VARCHAR(40) PRIMARY KEY,
                         base_currency VARCHAR(3) NOT NULL DEFAULT 'USD',
@@ -250,11 +272,15 @@ public final class DatabaseManager {
                         week_start_day VARCHAR(20) NOT NULL DEFAULT 'MONDAY',
                         backup_folder CLOB NOT NULL,
                         auto_backup_before_restore BOOLEAN NOT NULL DEFAULT TRUE,
-                        theme_name VARCHAR(40) NOT NULL DEFAULT 'LIGHT',
+                        theme_name VARCHAR(40) NOT NULL DEFAULT 'DARK',
+                        expected_work_minutes_per_day INTEGER NOT NULL DEFAULT 480,
+                        rate_scale INTEGER NOT NULL DEFAULT 4,
+                        current_profile_id VARCHAR(36) NOT NULL DEFAULT '00000000-0000-0000-0000-000000000001',
                         updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
                     )
                     """);
 
+            migrateSettingsColumns(statement);
             seedDefaultSettings(statement);
 
             LOGGER.info("WorkHour database schema is ready.");
@@ -263,11 +289,95 @@ public final class DatabaseManager {
         }
     }
 
+    private void createProfilesTable(Statement statement) throws SQLException {
+        statement.execute("""
+                CREATE TABLE IF NOT EXISTS profiles (
+                    id VARCHAR(36) PRIMARY KEY,
+                    display_name VARCHAR(160) NOT NULL,
+                    role VARCHAR(160) NOT NULL DEFAULT '',
+                    areas_of_expertise CLOB,
+                    skill_sets CLOB,
+                    profile_picture_path CLOB,
+                    age INTEGER,
+                    gender VARCHAR(80) NOT NULL DEFAULT '',
+                    employee_code VARCHAR(120) NOT NULL DEFAULT '',
+                    work_email VARCHAR(255) NOT NULL DEFAULT '',
+                    personal_email VARCHAR(255) NOT NULL DEFAULT '',
+                    work_phone VARCHAR(120) NOT NULL DEFAULT '',
+                    personal_phone VARCHAR(120) NOT NULL DEFAULT '',
+                    linkedin_url CLOB,
+                    temporary_address CLOB,
+                    permanent_address CLOB,
+                    additional_details CLOB,
+                    expected_work_minutes_per_day INTEGER NOT NULL DEFAULT 480,
+                    notes CLOB,
+                    active BOOLEAN NOT NULL DEFAULT TRUE,
+                    created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+                    updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
+                )
+                """);
+        // Existing databases may already have a smaller profiles table from an older build.
+        // Migrate columns before seeding rows that reference the newer profile fields.
+        migrateProfileColumns(statement);
+
+        statement.execute("""
+                INSERT INTO profiles (id, display_name, role, employee_code, expected_work_minutes_per_day, notes, active)
+                SELECT '00000000-0000-0000-0000-000000000001', 'Default Profile', 'Worker', 'EMP-001', 480, 'Initial single-person profile.', TRUE
+                WHERE NOT EXISTS (SELECT 1 FROM profiles WHERE id = '00000000-0000-0000-0000-000000000001')
+                """);
+    }
+
+    private void migrateProfileColumns(Statement statement) throws SQLException {
+        statement.execute("ALTER TABLE profiles ADD COLUMN IF NOT EXISTS role VARCHAR(160) NOT NULL DEFAULT ''");
+        statement.execute("ALTER TABLE profiles ADD COLUMN IF NOT EXISTS areas_of_expertise CLOB");
+        statement.execute("ALTER TABLE profiles ADD COLUMN IF NOT EXISTS skill_sets CLOB");
+        statement.execute("ALTER TABLE profiles ADD COLUMN IF NOT EXISTS profile_picture_path CLOB");
+        statement.execute("ALTER TABLE profiles ADD COLUMN IF NOT EXISTS age INTEGER");
+        statement.execute("ALTER TABLE profiles ADD COLUMN IF NOT EXISTS gender VARCHAR(80) NOT NULL DEFAULT ''");
+        statement.execute("ALTER TABLE profiles ADD COLUMN IF NOT EXISTS employee_code VARCHAR(120) NOT NULL DEFAULT ''");
+        statement.execute("ALTER TABLE profiles ADD COLUMN IF NOT EXISTS work_email VARCHAR(255) NOT NULL DEFAULT ''");
+        statement.execute("ALTER TABLE profiles ADD COLUMN IF NOT EXISTS personal_email VARCHAR(255) NOT NULL DEFAULT ''");
+        statement.execute("ALTER TABLE profiles ADD COLUMN IF NOT EXISTS work_phone VARCHAR(120) NOT NULL DEFAULT ''");
+        statement.execute("ALTER TABLE profiles ADD COLUMN IF NOT EXISTS personal_phone VARCHAR(120) NOT NULL DEFAULT ''");
+        statement.execute("ALTER TABLE profiles ADD COLUMN IF NOT EXISTS linkedin_url CLOB");
+        statement.execute("ALTER TABLE profiles ADD COLUMN IF NOT EXISTS temporary_address CLOB");
+        statement.execute("ALTER TABLE profiles ADD COLUMN IF NOT EXISTS permanent_address CLOB");
+        statement.execute("ALTER TABLE profiles ADD COLUMN IF NOT EXISTS additional_details CLOB");
+        statement.execute("ALTER TABLE profiles ADD COLUMN IF NOT EXISTS expected_work_minutes_per_day INTEGER NOT NULL DEFAULT 480");
+    }
+
+    private void migrateProfileAwareTables(Statement statement) throws SQLException {
+        migrateProfileColumns(statement);
+        statement.execute("""
+                ALTER TABLE work_entries ADD COLUMN IF NOT EXISTS profile_id VARCHAR(36) NOT NULL DEFAULT '00000000-0000-0000-0000-000000000001'
+                """);
+        statement.execute("""
+                UPDATE work_entries
+                SET profile_id = '00000000-0000-0000-0000-000000000001'
+                WHERE profile_id IS NULL OR profile_id = ''
+                """);
+    }
+
+    private void migrateSettingsColumns(Statement statement) throws SQLException {
+        statement.execute("""
+                ALTER TABLE settings ADD COLUMN IF NOT EXISTS expected_work_minutes_per_day INTEGER NOT NULL DEFAULT 480
+                """);
+        statement.execute("""
+                ALTER TABLE settings ADD COLUMN IF NOT EXISTS rate_scale INTEGER NOT NULL DEFAULT 4
+                """);
+        statement.execute("""
+                ALTER TABLE settings ADD COLUMN IF NOT EXISTS current_profile_id VARCHAR(36) NOT NULL DEFAULT '00000000-0000-0000-0000-000000000001'
+                """);
+        statement.execute("""
+                UPDATE settings SET theme_name = 'DARK' WHERE theme_name IS NULL OR theme_name = ''
+                """);
+    }
+
     private void seedDefaultSettings(Statement statement) throws SQLException {
         String backupFolder = Path.of(System.getProperty("user.home", "."), ".workhour", "backups").toAbsolutePath().normalize().toString();
         statement.execute("""
-                INSERT INTO settings (id, base_currency, display_currency, money_scale, rounding_mode, week_start_day, backup_folder, auto_backup_before_restore, theme_name)
-                SELECT 'default', 'USD', 'GBP', 2, 'HALF_UP', 'MONDAY', '%s', TRUE, 'LIGHT'
+                INSERT INTO settings (id, base_currency, display_currency, money_scale, rate_scale, rounding_mode, week_start_day, backup_folder, auto_backup_before_restore, theme_name, expected_work_minutes_per_day, current_profile_id)
+                SELECT 'default', 'USD', 'GBP', 2, 4, 'HALF_UP', 'MONDAY', '%s', TRUE, 'DARK', 480, '00000000-0000-0000-0000-000000000001'
                 WHERE NOT EXISTS (SELECT 1 FROM settings WHERE id = 'default')
                 """.formatted(escapeSql(backupFolder)));
     }

@@ -11,6 +11,8 @@ import com.workhour.domain.validation.ValidationIssue;
 import com.workhour.ui.export.CsvExportSupport;
 import com.workhour.ui.export.ReportExportSupport;
 
+import com.workhour.ui.table.TableSupport;
+
 import javax.swing.BorderFactory;
 import javax.swing.DefaultCellEditor;
 import javax.swing.JButton;
@@ -123,7 +125,7 @@ public final class WeeklyTimesheetPanel extends JPanel {
     private JPanel buildTablePanel() {
         JPanel panel = new JPanel(new BorderLayout(8, 8));
 
-        table.setRowHeight(30);
+        TableSupport.configureStandardTable(table);
         table.setSelectionMode(ListSelectionModel.SINGLE_SELECTION);
         table.setAutoCreateRowSorter(true);
         table.getColumnModel().getColumn(3).setCellEditor(new DefaultCellEditor(new JComboBox<>(DayType.values())));

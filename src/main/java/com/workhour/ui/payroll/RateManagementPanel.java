@@ -4,6 +4,8 @@ import com.workhour.application.usecase.LoadRatePeriodsUseCase;
 import com.workhour.application.usecase.SaveRatePeriodUseCase;
 import com.workhour.domain.payroll.RatePeriod;
 
+import com.workhour.ui.table.TableSupport;
+
 import javax.swing.BorderFactory;
 import javax.swing.JButton;
 import javax.swing.JLabel;
@@ -49,7 +51,7 @@ public final class RateManagementPanel extends JPanel {
         form.add(new JLabel("From")); form.add(effectiveFromField); form.add(new JLabel("To")); form.add(effectiveToField);
         form.add(new JLabel("Hourly Rate")); form.add(hourlyRateField); form.add(new JLabel("Currency")); form.add(currencyField);
         form.add(new JLabel("Notes")); form.add(notesField); form.add(saveButton); form.add(reloadButton);
-        JTable table = new JTable(tableModel); table.setRowHeight(28); table.setAutoCreateRowSorter(true);
+        JTable table = new JTable(tableModel); TableSupport.configureStandardTable(table); table.setAutoCreateRowSorter(true);
         JPanel header = new JPanel(new BorderLayout(8, 8)); header.add(title, BorderLayout.NORTH); header.add(form, BorderLayout.CENTER);
         add(header, BorderLayout.NORTH); add(new JScrollPane(table), BorderLayout.CENTER);
     }

@@ -4,6 +4,8 @@ import com.workhour.application.usecase.LoadAuditLogsUseCase;
 import com.workhour.domain.audit.AuditLogEntry;
 import com.workhour.domain.audit.AuditLogFilter;
 
+import com.workhour.ui.table.TableSupport;
+
 import javax.swing.BorderFactory;
 import javax.swing.JButton;
 import javax.swing.JComboBox;
@@ -56,13 +58,8 @@ public final class AuditLogPanel extends JPanel {
         title.setFont(title.getFont().deriveFont(Font.BOLD, 22f));
         JLabel help = new JLabel("Trace imports, approvals, corrections, weekly edits, rates, currency, tags, holidays, backup, and restore events.");
 
-        table.setRowHeight(28);
         table.setAutoCreateRowSorter(true);
-        table.getColumnModel().getColumn(0).setPreferredWidth(150);
-        table.getColumnModel().getColumn(1).setPreferredWidth(190);
-        table.getColumnModel().getColumn(2).setPreferredWidth(560);
-        table.getColumnModel().getColumn(3).setPreferredWidth(120);
-        table.getColumnModel().getColumn(4).setPreferredWidth(250);
+        TableSupport.configureStandardTable(table);
 
         JButton loadButton = new JButton("Load");
         JButton clearButton = new JButton("Clear Filters");

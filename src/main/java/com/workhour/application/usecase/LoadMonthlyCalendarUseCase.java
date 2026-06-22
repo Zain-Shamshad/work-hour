@@ -4,6 +4,8 @@ import com.workhour.application.calendar.MonthlyCalendar;
 import com.workhour.application.calendar.MonthlyCalendarDay;
 import com.workhour.application.calendar.MonthlyCalendarSummary;
 import com.workhour.application.repository.WorkEntryRepository;
+import com.workhour.application.repository.UserSettingsRepository;
+import com.workhour.domain.settings.UserSettings;
 import com.workhour.domain.model.DayType;
 import com.workhour.domain.model.WorkEntry;
 import com.workhour.domain.value.WorkDuration;
@@ -24,9 +26,15 @@ import java.util.stream.Collectors;
 public final class LoadMonthlyCalendarUseCase {
 
     private final WorkEntryRepository workEntryRepository;
+    private final UserSettingsRepository userSettingsRepository;
 
     public LoadMonthlyCalendarUseCase(WorkEntryRepository workEntryRepository) {
+        this(workEntryRepository, null);
+    }
+
+    public LoadMonthlyCalendarUseCase(WorkEntryRepository workEntryRepository, UserSettingsRepository userSettingsRepository) {
         this.workEntryRepository = Objects.requireNonNull(workEntryRepository, "workEntryRepository cannot be null");
+        this.userSettingsRepository = userSettingsRepository;
     }
 
     public MonthlyCalendar execute(YearMonth month) {
@@ -106,11 +114,15 @@ public final class LoadMonthlyCalendarUseCase {
             ));
         }
 
+        ExpectedHoursCalculator expectedCalculator = new ExpectedHoursCalculator(loadSettings());
+        WorkDuration expected = expectedCalculator.expectedForRange(monthStart, monthEnd);
         return new MonthlyCalendar(
                 month,
                 days,
                 new MonthlyCalendarSummary(
                         total,
+                        expected,
+                        expectedCalculator.varianceLabel(total, expected),
                         weekdayTotal,
                         weekendTotal,
                         paidLeaveTotal,
@@ -121,6 +133,17 @@ public final class LoadMonthlyCalendarUseCase {
                         warningCount
                 )
         );
+    }
+
+    private UserSettings loadSettings() {
+        if (userSettingsRepository == null) {
+            return UserSettings.defaults();
+        }
+        try {
+            return userSettingsRepository.load();
+        } catch (Exception ignored) {
+            return UserSettings.defaults();
+        }
     }
 
     private DayType defaultDayTypeFor(LocalDate date) {

@@ -15,6 +15,8 @@ class UserSettingsTest {
         assertEquals(Currency.getInstance("USD"), settings.baseCurrency());
         assertEquals(Currency.getInstance("GBP"), settings.displayCurrency());
         assertEquals(2, settings.moneyScale());
+        assertEquals(4, settings.rateScale());
+        assertEquals("DARK", settings.themeName());
         assertEquals("HALF_UP", settings.roundingModeName());
         assertEquals(DayOfWeek.MONDAY, settings.weekStartDay());
     }
@@ -25,6 +27,7 @@ class UserSettingsTest {
                 Currency.getInstance("USD"),
                 Currency.getInstance("GBP"),
                 9,
+                4,
                 "HALF_UP",
                 DayOfWeek.MONDAY,
                 null,

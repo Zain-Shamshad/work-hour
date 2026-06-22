@@ -193,11 +193,12 @@ public final class JdbcImportReviewRepository implements ImportReviewRepository 
             connection.setAutoCommit(false);
 
             try {
+                String profileId = currentProfileId(connection);
                 List<ImportWorkEntryDraft> draftEntries = findDraftReadyEntries(connection, batchId);
                 for (ImportWorkEntryDraft draftEntry : draftEntries) {
-                    Optional<String> existingEntryId = findExistingWorkEntryId(connection, draftEntry.workDate());
+                    Optional<String> existingEntryId = findExistingWorkEntryId(connection, profileId, draftEntry.workDate());
                     if (existingEntryId.isEmpty()) {
-                        insertFinalWorkEntry(connection, draftEntry, 1, conflictStrategy);
+                        insertFinalWorkEntry(connection, draftEntry, 1, conflictStrategy, profileId);
                         updateDraftEntryStatus(connection, draftEntry.draftEntryId(), ImportWorkEntryStatus.APPROVED);
                         approvedEntries++;
                         continue;
@@ -219,8 +220,8 @@ public final class JdbcImportReviewRepository implements ImportReviewRepository 
                             mergedTagEntries++;
                         }
                         case KEEP_BOTH_AS_VERSION -> {
-                            int nextVersion = nextEntryVersion(connection, draftEntry.workDate());
-                            insertFinalWorkEntry(connection, draftEntry, nextVersion, conflictStrategy);
+                            int nextVersion = nextEntryVersion(connection, profileId, draftEntry.workDate());
+                            insertFinalWorkEntry(connection, draftEntry, nextVersion, conflictStrategy, profileId);
                             updateDraftEntryStatus(connection, draftEntry.draftEntryId(), ImportWorkEntryStatus.APPROVED);
                             keptBothEntries++;
                         }
@@ -374,28 +375,30 @@ public final class JdbcImportReviewRepository implements ImportReviewRepository 
         }
     }
 
-    private Optional<String> findExistingWorkEntryId(Connection connection, LocalDate workDate) throws SQLException {
+    private Optional<String> findExistingWorkEntryId(Connection connection, String profileId, LocalDate workDate) throws SQLException {
         try (PreparedStatement statement = connection.prepareStatement("""
                 SELECT id
                 FROM work_entries
-                WHERE work_date = ?
+                WHERE profile_id = ? AND work_date = ?
                 ORDER BY entry_version DESC, created_at DESC
                 LIMIT 1
                 """)) {
-            statement.setDate(1, Date.valueOf(workDate));
+            statement.setString(1, profileId);
+            statement.setDate(2, Date.valueOf(workDate));
             try (ResultSet resultSet = statement.executeQuery()) {
                 return resultSet.next() ? Optional.of(resultSet.getString("id")) : Optional.empty();
             }
         }
     }
 
-    private int nextEntryVersion(Connection connection, LocalDate workDate) throws SQLException {
+    private int nextEntryVersion(Connection connection, String profileId, LocalDate workDate) throws SQLException {
         try (PreparedStatement statement = connection.prepareStatement("""
                 SELECT COALESCE(MAX(entry_version), 0) + 1
                 FROM work_entries
-                WHERE work_date = ?
+                WHERE profile_id = ? AND work_date = ?
                 """)) {
-            statement.setDate(1, Date.valueOf(workDate));
+            statement.setString(1, profileId);
+            statement.setDate(2, Date.valueOf(workDate));
             try (ResultSet resultSet = statement.executeQuery()) {
                 resultSet.next();
                 return Math.max(1, resultSet.getInt(1));
@@ -407,11 +410,13 @@ public final class JdbcImportReviewRepository implements ImportReviewRepository 
             Connection connection,
             ImportWorkEntryDraft draftEntry,
             int entryVersion,
-            ImportConflictResolutionStrategy conflictStrategy
+            ImportConflictResolutionStrategy conflictStrategy,
+            String profileId
     ) throws SQLException {
         try (PreparedStatement statement = connection.prepareStatement("""
                 INSERT INTO work_entries (
                     id,
+                    profile_id,
                     work_date,
                     day_type,
                     duration_minutes,
@@ -422,19 +427,20 @@ public final class JdbcImportReviewRepository implements ImportReviewRepository 
                     source_import_entry_id,
                     import_conflict_strategy,
                     active
-                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
                 """)) {
             statement.setString(1, UUID.randomUUID().toString());
-            statement.setDate(2, Date.valueOf(draftEntry.workDate()));
-            statement.setString(3, draftEntry.dayType().name());
-            statement.setInt(4, draftEntry.dailyDuration().totalMinutes());
-            statement.setString(5, draftEntry.tags());
-            statement.setString(6, draftEntry.notes());
-            statement.setString(7, draftEntry.rawLine());
-            statement.setInt(8, Math.max(1, entryVersion));
-            statement.setString(9, draftEntry.draftEntryId().toString());
-            statement.setString(10, conflictStrategy.name());
-            statement.setBoolean(11, true);
+            statement.setString(2, profileId);
+            statement.setDate(3, Date.valueOf(draftEntry.workDate()));
+            statement.setString(4, draftEntry.dayType().name());
+            statement.setInt(5, draftEntry.dailyDuration().totalMinutes());
+            statement.setString(6, draftEntry.tags());
+            statement.setString(7, draftEntry.notes());
+            statement.setString(8, draftEntry.rawLine());
+            statement.setInt(9, Math.max(1, entryVersion));
+            statement.setString(10, draftEntry.draftEntryId().toString());
+            statement.setString(11, conflictStrategy.name());
+            statement.setBoolean(12, true);
             statement.executeUpdate();
         }
     }
@@ -570,6 +576,20 @@ public final class JdbcImportReviewRepository implements ImportReviewRepository 
                     + ". It was left draft-ready because the selected strategy was Ask user later.");
             statement.executeUpdate();
         }
+    }
+
+    private String currentProfileId(Connection connection) throws SQLException {
+        try (PreparedStatement statement = connection.prepareStatement("SELECT current_profile_id FROM settings WHERE id = 'default' LIMIT 1")) {
+            try (ResultSet resultSet = statement.executeQuery()) {
+                if (resultSet.next()) {
+                    String value = resultSet.getString(1);
+                    if (value != null && !value.isBlank()) {
+                        return value;
+                    }
+                }
+            }
+        }
+        return "00000000-0000-0000-0000-000000000001";
     }
 
     private record ExistingWorkEntrySnapshot(String tags, String notes) {

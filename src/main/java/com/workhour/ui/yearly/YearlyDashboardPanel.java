@@ -7,6 +7,8 @@ import com.workhour.ui.components.SummaryCard;
 import com.workhour.ui.export.CsvExportSupport;
 import com.workhour.ui.export.ReportExportSupport;
 
+import com.workhour.ui.table.TableSupport;
+
 import javax.swing.BorderFactory;
 import javax.swing.JButton;
 import javax.swing.JLabel;
@@ -33,7 +35,9 @@ public final class YearlyDashboardPanel extends JPanel {
     private final DefaultTableModel tableModel = new DefaultTableModel(
             new Object[]{
                     "Month",
-                    "Total Hours",
+                    "Total Hours Worked",
+                    "Total Hours Expected",
+                    "Hours Over/Less",
                     "Paid Hours",
                     "Unpaid Hours",
                     "Weekday Hours",
@@ -125,6 +129,7 @@ public final class YearlyDashboardPanel extends JPanel {
 
         monthTable.setSelectionMode(ListSelectionModel.SINGLE_SELECTION);
         monthTable.setAutoCreateRowSorter(true);
+        TableSupport.configureStandardTable(monthTable);
         monthTable.getSelectionModel().addListSelectionListener(event -> {
             if (!event.getValueIsAdjusting()) {
                 showSelectedMonthDetails();
@@ -141,6 +146,7 @@ public final class YearlyDashboardPanel extends JPanel {
         detailsArea.setEditable(false);
         detailsArea.setLineWrap(true);
         detailsArea.setWrapStyleWord(true);
+        TableSupport.adjustColumnWidthsLater(monthTable);
         detailsArea.setText("Select a month to view details. Missing weekdays and suspicious records are counted as review warnings.");
 
         footer.add(new JLabel("Month Details"), BorderLayout.NORTH);
@@ -161,7 +167,9 @@ public final class YearlyDashboardPanel extends JPanel {
         StringBuilder builder = new StringBuilder();
         var summary = currentDashboard.summary();
         builder.append("Year: ").append(currentDashboard.year().getValue()).append('\n');
-        builder.append("Total hours: ").append(summary.totalDuration().toDisplayText()).append('\n');
+        builder.append("Total Hours Worked: ").append(summary.totalHoursWorked().toDisplayText()).append('\n');
+        builder.append("Total Hours Expected: ").append(summary.totalHoursExpected().toDisplayText()).append('\n');
+        builder.append("Hours Over/Less: ").append(summary.hoursVarianceLabel()).append('\n');
         builder.append("Paid hours: ").append(summary.paidDuration().toDisplayText()).append('\n');
         builder.append("Unpaid hours: ").append(summary.unpaidDuration().toDisplayText()).append('\n');
         builder.append("Average weekly hours: ").append(summary.averageWeeklyDuration().toDisplayText()).append('\n');
@@ -169,15 +177,16 @@ public final class YearlyDashboardPanel extends JPanel {
         builder.append("Lowest month: ").append(summary.lowestMonthLabel()).append('\n');
         builder.append("Weekend worked days: ").append(summary.weekendWorkedCount()).append('\n');
         builder.append("Review warnings: ").append(summary.warningCount()).append("\n\n");
-        builder.append(String.format("%-12s %-12s %-12s %-12s %-12s %-10s %-10s %-10s%n", "Month", "Total", "Paid", "Unpaid", "Weekend", "Entries", "Missing", "Warnings"));
+        builder.append(String.format("%-12s %-14s %-14s %-14s %-12s %-12s %-10s %-10s %-10s%n", "Month", "Worked", "Expected", "Over/Less", "Paid", "Unpaid", "Entries", "Missing", "Warnings"));
         builder.append("------------------------------------------------------------------------------------------\n");
         for (YearlyMonthSummary month : currentDashboard.months()) {
-            builder.append(String.format("%-12s %-12s %-12s %-12s %-12s %-10d %-10d %-10d%n",
+            builder.append(String.format("%-12s %-14s %-14s %-14s %-12s %-12s %-10d %-10d %-10d%n",
                     month.monthLabel(),
-                    month.totalDuration().toDisplayText(),
+                    month.totalHoursWorked().toDisplayText(),
+                    month.totalHoursExpected().toDisplayText(),
+                    month.hoursVarianceLabel(),
                     month.paidDuration().toDisplayText(),
                     month.unpaidDuration().toDisplayText(),
-                    month.weekendDuration().toDisplayText(),
                     month.entryCount(),
                     month.missingWeekdayCount(),
                     month.warningCount()));
@@ -224,7 +233,8 @@ public final class YearlyDashboardPanel extends JPanel {
     private void renderSummaryCards(YearlyDashboard dashboard) {
         summaryCardsPanel.removeAll();
         var summary = dashboard.summary();
-        summaryCardsPanel.add(new SummaryCard("Total Hours", summary.totalDuration().toDisplayText(), summary.entryCount() + " saved entries"));
+        summaryCardsPanel.add(new SummaryCard("Total Hours Worked", summary.totalHoursWorked().toDisplayText(), summary.entryCount() + " saved entries"));
+        summaryCardsPanel.add(new SummaryCard("Total Hours Expected", summary.totalHoursExpected().toDisplayText(), summary.hoursVarianceLabel()));
         summaryCardsPanel.add(new SummaryCard("Paid Hours", summary.paidDuration().toDisplayText(), summary.paidPercentText() + " of total"));
         summaryCardsPanel.add(new SummaryCard("Unpaid Hours", summary.unpaidDuration().toDisplayText(), "Unpaid holiday duration"));
         summaryCardsPanel.add(new SummaryCard("Average / Week", summary.averageWeeklyDuration().toDisplayText(), "Rounded across 52 weeks"));
@@ -241,7 +251,9 @@ public final class YearlyDashboardPanel extends JPanel {
         for (YearlyMonthSummary month : dashboard.months()) {
             tableModel.addRow(new Object[]{
                     month.monthLabel(),
-                    month.totalDuration().toDisplayText(),
+                    month.totalHoursWorked().toDisplayText(),
+                    month.totalHoursExpected().toDisplayText(),
+                    month.hoursVarianceLabel(),
                     month.paidDuration().toDisplayText(),
                     month.unpaidDuration().toDisplayText(),
                     month.weekdayDuration().toDisplayText(),
@@ -254,6 +266,7 @@ public final class YearlyDashboardPanel extends JPanel {
                     month.reviewStatus()
             });
         }
+        TableSupport.adjustColumnWidthsLater(monthTable);
     }
 
     private void showSelectedMonthDetails() {
@@ -269,7 +282,9 @@ public final class YearlyDashboardPanel extends JPanel {
         YearlyMonthSummary month = currentDashboard.months().get(modelRow);
         detailsArea.setText("""
                 Month: %s
-                Total hours: %s
+                Total Hours Worked: %s
+                Total Hours Expected: %s
+                Hours Over/Less: %s
                 Paid hours: %s
                 Unpaid hours: %s
                 Weekday hours: %s
@@ -282,7 +297,9 @@ public final class YearlyDashboardPanel extends JPanel {
                 Review warnings: %d
                 """.formatted(
                 month.monthLabel(),
-                month.totalDuration().toDisplayText(),
+                month.totalHoursWorked().toDisplayText(),
+                month.totalHoursExpected().toDisplayText(),
+                month.hoursVarianceLabel(),
                 month.paidDuration().toDisplayText(),
                 month.unpaidDuration().toDisplayText(),
                 month.weekdayDuration().toDisplayText(),

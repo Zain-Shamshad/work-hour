@@ -1,6 +1,8 @@
 package com.workhour.application.usecase;
 
 import com.workhour.application.repository.WorkEntryRepository;
+import com.workhour.application.repository.UserSettingsRepository;
+import com.workhour.domain.settings.UserSettings;
 import com.workhour.application.timesheet.WeeklyTimesheet;
 import com.workhour.application.timesheet.WeeklyTimesheetRow;
 import com.workhour.application.timesheet.WeeklyTimesheetSummary;
@@ -25,9 +27,15 @@ import java.util.stream.Collectors;
 public final class LoadWeeklyTimesheetUseCase {
 
     private final WorkEntryRepository workEntryRepository;
+    private final UserSettingsRepository userSettingsRepository;
 
     public LoadWeeklyTimesheetUseCase(WorkEntryRepository workEntryRepository) {
+        this(workEntryRepository, null);
+    }
+
+    public LoadWeeklyTimesheetUseCase(WorkEntryRepository workEntryRepository, UserSettingsRepository userSettingsRepository) {
         this.workEntryRepository = Objects.requireNonNull(workEntryRepository, "workEntryRepository cannot be null");
+        this.userSettingsRepository = userSettingsRepository;
     }
 
     public WeeklyTimesheet execute(LocalDate anyDateInWeek) {
@@ -89,12 +97,25 @@ public final class LoadWeeklyTimesheetUseCase {
             ));
         }
 
+        ExpectedHoursCalculator expectedCalculator = new ExpectedHoursCalculator(loadSettings());
+        WorkDuration expected = expectedCalculator.expectedForRange(weekStart, weekEnd);
         return new WeeklyTimesheet(
                 weekStart,
                 weekEnd,
                 rows,
-                new WeeklyTimesheetSummary(total, existingCount, weekendWorkedCount, paidLeaveCount)
+                new WeeklyTimesheetSummary(total, expected, expectedCalculator.varianceLabel(total, expected), existingCount, weekendWorkedCount, paidLeaveCount)
         );
+    }
+
+    private UserSettings loadSettings() {
+        if (userSettingsRepository == null) {
+            return UserSettings.defaults();
+        }
+        try {
+            return userSettingsRepository.load();
+        } catch (Exception ignored) {
+            return UserSettings.defaults();
+        }
     }
 
     private boolean isWeekend(LocalDate date) {

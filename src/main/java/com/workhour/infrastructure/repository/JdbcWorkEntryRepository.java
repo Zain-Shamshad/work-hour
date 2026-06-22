@@ -3,6 +3,7 @@ package com.workhour.infrastructure.repository;
 import com.workhour.application.repository.WorkEntryRepository;
 import com.workhour.domain.model.DayType;
 import com.workhour.domain.model.WorkEntry;
+import com.workhour.domain.settings.UserSettings;
 import com.workhour.domain.value.WorkDuration;
 import com.workhour.infrastructure.database.DatabaseManager;
 
@@ -11,7 +12,6 @@ import java.sql.Date;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
-import java.sql.Statement;
 import java.util.Arrays;
 import java.util.Comparator;
 import java.time.LocalDate;
@@ -38,10 +38,11 @@ public final class JdbcWorkEntryRepository implements WorkEntryRepository {
              PreparedStatement statement = connection.prepareStatement("""
                      SELECT id, work_date, day_type, duration_minutes, tags, notes, raw_imported_value
                      FROM work_entries
-                     WHERE id = ?
+                     WHERE id = ? AND profile_id = ?
                      LIMIT 1
                      """)) {
             statement.setString(1, id.toString());
+            statement.setString(2, currentProfileId(connection));
             try (ResultSet resultSet = statement.executeQuery()) {
                 return resultSet.next() ? Optional.of(mapWorkEntry(resultSet)) : Optional.empty();
             }
@@ -62,11 +63,12 @@ public final class JdbcWorkEntryRepository implements WorkEntryRepository {
              PreparedStatement statement = connection.prepareStatement("""
                      SELECT id, work_date, day_type, duration_minutes, tags, notes, raw_imported_value
                      FROM work_entries
-                     WHERE work_date = ? AND active = TRUE
+                     WHERE profile_id = ? AND work_date = ? AND active = TRUE
                      ORDER BY entry_version DESC, updated_at DESC, created_at DESC
                      LIMIT 1
                      """)) {
-            statement.setDate(1, Date.valueOf(workDate));
+            statement.setString(1, currentProfileId(connection));
+            statement.setDate(2, Date.valueOf(workDate));
             try (ResultSet resultSet = statement.executeQuery()) {
                 return resultSet.next() ? Optional.of(mapWorkEntry(resultSet)) : Optional.empty();
             }
@@ -89,18 +91,21 @@ public final class JdbcWorkEntryRepository implements WorkEntryRepository {
              PreparedStatement statement = connection.prepareStatement("""
                      SELECT id, work_date, day_type, duration_minutes, tags, notes, raw_imported_value
                      FROM work_entries we
-                     WHERE work_date BETWEEN ? AND ?
+                     WHERE profile_id = ?
+                       AND work_date BETWEEN ? AND ?
                        AND active = TRUE
                        AND entry_version = (
                            SELECT MAX(inner_we.entry_version)
                            FROM work_entries inner_we
-                           WHERE inner_we.work_date = we.work_date
+                           WHERE inner_we.profile_id = we.profile_id
+                             AND inner_we.work_date = we.work_date
                              AND inner_we.active = TRUE
                        )
                      ORDER BY work_date ASC
                      """)) {
-            statement.setDate(1, Date.valueOf(startDate));
-            statement.setDate(2, Date.valueOf(endDate));
+            statement.setString(1, currentProfileId(connection));
+            statement.setDate(2, Date.valueOf(startDate));
+            statement.setDate(3, Date.valueOf(endDate));
             try (ResultSet resultSet = statement.executeQuery()) {
                 List<WorkEntry> entries = new java.util.ArrayList<>();
                 while (resultSet.next()) {
@@ -122,12 +127,13 @@ public final class JdbcWorkEntryRepository implements WorkEntryRepository {
             boolean previousAutoCommit = connection.getAutoCommit();
             connection.setAutoCommit(false);
             try {
-                if (exists(connection, workEntry.id())) {
-                    updateExisting(connection, workEntry);
+                String profileId = currentProfileId(connection);
+                if (exists(connection, workEntry.id(), profileId)) {
+                    updateExisting(connection, workEntry, profileId);
                 } else {
-                    insertNew(connection, workEntry, nextEntryVersion(connection, workEntry.workDate()));
+                    insertNew(connection, workEntry, nextEntryVersion(connection, profileId, workEntry.workDate()), profileId);
                 }
-                writeAuditLog(connection, workEntry);
+                writeAuditLog(connection, workEntry, profileId);
                 connection.commit();
             } catch (Exception exception) {
                 connection.rollback();
@@ -140,9 +146,10 @@ public final class JdbcWorkEntryRepository implements WorkEntryRepository {
         }
     }
 
-    private boolean exists(Connection connection, UUID id) throws SQLException {
-        try (PreparedStatement statement = connection.prepareStatement("SELECT COUNT(*) FROM work_entries WHERE id = ?")) {
+    private boolean exists(Connection connection, UUID id, String profileId) throws SQLException {
+        try (PreparedStatement statement = connection.prepareStatement("SELECT COUNT(*) FROM work_entries WHERE id = ? AND profile_id = ?")) {
             statement.setString(1, id.toString());
+            statement.setString(2, profileId);
             try (ResultSet resultSet = statement.executeQuery()) {
                 resultSet.next();
                 return resultSet.getInt(1) > 0;
@@ -150,7 +157,7 @@ public final class JdbcWorkEntryRepository implements WorkEntryRepository {
         }
     }
 
-    private void updateExisting(Connection connection, WorkEntry workEntry) throws SQLException {
+    private void updateExisting(Connection connection, WorkEntry workEntry, String profileId) throws SQLException {
         try (PreparedStatement statement = connection.prepareStatement("""
                 UPDATE work_entries
                 SET work_date = ?,
@@ -161,7 +168,7 @@ public final class JdbcWorkEntryRepository implements WorkEntryRepository {
                     raw_imported_value = ?,
                     active = TRUE,
                     updated_at = CURRENT_TIMESTAMP
-                WHERE id = ?
+                WHERE id = ? AND profile_id = ?
                 """)) {
             statement.setDate(1, Date.valueOf(workEntry.workDate()));
             statement.setString(2, workEntry.dayType().name());
@@ -170,14 +177,16 @@ public final class JdbcWorkEntryRepository implements WorkEntryRepository {
             statement.setString(5, workEntry.notes());
             statement.setString(6, workEntry.rawImportedValue());
             statement.setString(7, workEntry.id().toString());
+            statement.setString(8, profileId);
             statement.executeUpdate();
         }
     }
 
-    private void insertNew(Connection connection, WorkEntry workEntry, int entryVersion) throws SQLException {
+    private void insertNew(Connection connection, WorkEntry workEntry, int entryVersion, String profileId) throws SQLException {
         try (PreparedStatement statement = connection.prepareStatement("""
                 INSERT INTO work_entries (
                     id,
+                    profile_id,
                     work_date,
                     day_type,
                     duration_minutes,
@@ -187,29 +196,31 @@ public final class JdbcWorkEntryRepository implements WorkEntryRepository {
                     entry_version,
                     import_conflict_strategy,
                     active
-                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
                 """)) {
             statement.setString(1, workEntry.id().toString());
-            statement.setDate(2, Date.valueOf(workEntry.workDate()));
-            statement.setString(3, workEntry.dayType().name());
-            statement.setInt(4, workEntry.duration().totalMinutes());
-            statement.setString(5, serializeTags(workEntry.tags()));
-            statement.setString(6, workEntry.notes());
-            statement.setString(7, workEntry.rawImportedValue());
-            statement.setInt(8, Math.max(1, entryVersion));
-            statement.setString(9, "MANUAL_WEEKLY_EDIT");
-            statement.setBoolean(10, true);
+            statement.setString(2, profileId);
+            statement.setDate(3, Date.valueOf(workEntry.workDate()));
+            statement.setString(4, workEntry.dayType().name());
+            statement.setInt(5, workEntry.duration().totalMinutes());
+            statement.setString(6, serializeTags(workEntry.tags()));
+            statement.setString(7, workEntry.notes());
+            statement.setString(8, workEntry.rawImportedValue());
+            statement.setInt(9, Math.max(1, entryVersion));
+            statement.setString(10, "MANUAL_WEEKLY_EDIT");
+            statement.setBoolean(11, true);
             statement.executeUpdate();
         }
     }
 
-    private int nextEntryVersion(Connection connection, LocalDate workDate) throws SQLException {
+    private int nextEntryVersion(Connection connection, String profileId, LocalDate workDate) throws SQLException {
         try (PreparedStatement statement = connection.prepareStatement("""
                 SELECT COALESCE(MAX(entry_version), 0) + 1
                 FROM work_entries
-                WHERE work_date = ?
+                WHERE profile_id = ? AND work_date = ?
                 """)) {
-            statement.setDate(1, Date.valueOf(workDate));
+            statement.setString(1, profileId);
+            statement.setDate(2, Date.valueOf(workDate));
             try (ResultSet resultSet = statement.executeQuery()) {
                 resultSet.next();
                 return Math.max(1, resultSet.getInt(1));
@@ -217,18 +228,32 @@ public final class JdbcWorkEntryRepository implements WorkEntryRepository {
         }
     }
 
-    private void writeAuditLog(Connection connection, WorkEntry workEntry) throws SQLException {
+    private void writeAuditLog(Connection connection, WorkEntry workEntry, String profileId) throws SQLException {
         try (PreparedStatement statement = connection.prepareStatement("""
                 INSERT INTO audit_logs (id, event_type, event_summary, entity_type, entity_id)
                 VALUES (?, ?, ?, ?, ?)
                 """)) {
             statement.setString(1, UUID.randomUUID().toString());
             statement.setString(2, "WORK_ENTRY_SAVED");
-            statement.setString(3, "Weekly editor saved " + workEntry.duration() + " for " + workEntry.workDate() + ".");
+            statement.setString(3, "Weekly editor saved " + workEntry.duration() + " for " + workEntry.workDate() + " under profile " + profileId + ".");
             statement.setString(4, "work_entries");
             statement.setString(5, workEntry.id().toString());
             statement.executeUpdate();
         }
+    }
+
+    private String currentProfileId(Connection connection) throws SQLException {
+        try (PreparedStatement statement = connection.prepareStatement("SELECT current_profile_id FROM settings WHERE id = 'default' LIMIT 1")) {
+            try (ResultSet resultSet = statement.executeQuery()) {
+                if (resultSet.next()) {
+                    String value = resultSet.getString(1);
+                    if (value != null && !value.isBlank()) {
+                        return value;
+                    }
+                }
+            }
+        }
+        return UserSettings.DEFAULT_PROFILE_ID.toString();
     }
 
     private WorkEntry mapWorkEntry(ResultSet resultSet) throws SQLException {
