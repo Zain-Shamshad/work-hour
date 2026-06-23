@@ -142,7 +142,7 @@ public final class MainFrame extends JFrame {
     private final SaveWeeklyEntryUseCase saveWeeklyEntryUseCase = new SaveWeeklyEntryUseCase(workEntryRepository);
     private final LoadMonthlyCalendarUseCase loadMonthlyCalendarUseCase = new LoadMonthlyCalendarUseCase(workEntryRepository, userSettingsRepository);
     private final LoadYearlyDashboardUseCase loadYearlyDashboardUseCase = new LoadYearlyDashboardUseCase(workEntryRepository, userSettingsRepository);
-    private final LoadPayrollReportUseCase loadPayrollReportUseCase = new LoadPayrollReportUseCase(workEntryRepository, ratePeriodRepository, currencyRateRepository, workTagRepository, userSettingsRepository);
+    private final LoadPayrollReportUseCase loadPayrollReportUseCase = new LoadPayrollReportUseCase(workEntryRepository, ratePeriodRepository, currencyRateRepository, workTagRepository, userSettingsRepository, profileRepository);
     private final LoadRatePeriodsUseCase loadRatePeriodsUseCase = new LoadRatePeriodsUseCase(ratePeriodRepository);
     private final SaveRatePeriodUseCase saveRatePeriodUseCase = new SaveRatePeriodUseCase(ratePeriodRepository);
     private final LoadCurrencyRatesUseCase loadCurrencyRatesUseCase = new LoadCurrencyRatesUseCase(currencyRateRepository);

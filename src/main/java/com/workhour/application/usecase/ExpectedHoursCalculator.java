@@ -15,6 +15,13 @@ public final class ExpectedHoursCalculator {
         this.expectedMinutesPerWorkDay = settings.expectedWorkMinutesPerDay();
     }
 
+    public ExpectedHoursCalculator(int expectedMinutesPerWorkDay) {
+        if (expectedMinutesPerWorkDay < 0 || expectedMinutesPerWorkDay > 24 * 60) {
+            throw new IllegalArgumentException("Expected work minutes per day must be between 0 and 1440.");
+        }
+        this.expectedMinutesPerWorkDay = expectedMinutesPerWorkDay;
+    }
+
     public WorkDuration expectedForRange(LocalDate startInclusive, LocalDate endInclusive) {
         Objects.requireNonNull(startInclusive, "startInclusive cannot be null");
         Objects.requireNonNull(endInclusive, "endInclusive cannot be null");

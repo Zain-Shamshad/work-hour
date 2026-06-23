@@ -2,6 +2,7 @@ package com.workhour.application.usecase;
 
 import com.workhour.application.repository.CurrencyConversionRateRepository;
 import com.workhour.application.repository.RatePeriodRepository;
+import com.workhour.application.repository.ProfileRepository;
 import com.workhour.application.repository.UserSettingsRepository;
 import com.workhour.application.repository.WorkEntryRepository;
 import com.workhour.application.repository.WorkTagRepository;
@@ -13,6 +14,7 @@ import com.workhour.domain.payroll.PayrollDayCalculation;
 import com.workhour.domain.payroll.PayrollReport;
 import com.workhour.domain.payroll.PayrollReportSummary;
 import com.workhour.domain.payroll.RatePeriod;
+import com.workhour.domain.profile.Profile;
 import com.workhour.domain.value.WorkDuration;
 import com.workhour.domain.settings.UserSettings;
 
@@ -37,6 +39,7 @@ public final class LoadPayrollReportUseCase {
     private final CurrencyConversionRateRepository currencyRateRepository;
     private final WorkTagRepository workTagRepository;
     private final UserSettingsRepository userSettingsRepository;
+    private final ProfileRepository profileRepository;
 
     public LoadPayrollReportUseCase(WorkEntryRepository workEntryRepository, RatePeriodRepository ratePeriodRepository, CurrencyConversionRateRepository currencyRateRepository) {
         this(workEntryRepository, ratePeriodRepository, currencyRateRepository, null, null);
@@ -47,11 +50,16 @@ public final class LoadPayrollReportUseCase {
     }
 
     public LoadPayrollReportUseCase(WorkEntryRepository workEntryRepository, RatePeriodRepository ratePeriodRepository, CurrencyConversionRateRepository currencyRateRepository, WorkTagRepository workTagRepository, UserSettingsRepository userSettingsRepository) {
+        this(workEntryRepository, ratePeriodRepository, currencyRateRepository, workTagRepository, userSettingsRepository, null);
+    }
+
+    public LoadPayrollReportUseCase(WorkEntryRepository workEntryRepository, RatePeriodRepository ratePeriodRepository, CurrencyConversionRateRepository currencyRateRepository, WorkTagRepository workTagRepository, UserSettingsRepository userSettingsRepository, ProfileRepository profileRepository) {
         this.workEntryRepository = Objects.requireNonNull(workEntryRepository, "workEntryRepository cannot be null");
         this.ratePeriodRepository = Objects.requireNonNull(ratePeriodRepository, "ratePeriodRepository cannot be null");
         this.currencyRateRepository = Objects.requireNonNull(currencyRateRepository, "currencyRateRepository cannot be null");
         this.workTagRepository = workTagRepository;
         this.userSettingsRepository = userSettingsRepository;
+        this.profileRepository = profileRepository;
     }
 
     public PayrollReport execute(LocalDate startDate, LocalDate endDate, Currency displayCurrency) {
@@ -156,7 +164,8 @@ public final class LoadPayrollReportUseCase {
         BigDecimal normalizedSourceTotal = sourceGrossTotal.setScale(scale(summarySourceCurrency, moneyScale), roundingMode);
         BigDecimal normalizedConvertedTotal = convertedGrossTotal.setScale(scale(displayCurrency, moneyScale), roundingMode);
         UserSettings settings = loadSettings();
-        ExpectedHoursCalculator expectedCalculator = new ExpectedHoursCalculator(settings);
+        int expectedMinutesPerWorkDay = activeExpectedMinutesPerWorkDay(settings);
+        ExpectedHoursCalculator expectedCalculator = new ExpectedHoursCalculator(expectedMinutesPerWorkDay);
         WorkDuration worked = WorkDuration.ofMinutes(totalMinutes);
         WorkDuration expectedHours = expectedCalculator.expectedForRange(startDate, endDate);
         BigDecimal expectedConvertedTotal = calculateExpectedConvertedGrossTotal(startDate, endDate, displayCurrency, moneyScale, roundingMode, issues)
@@ -192,9 +201,10 @@ public final class LoadPayrollReportUseCase {
 
     private BigDecimal calculateExpectedConvertedGrossTotal(LocalDate startDate, LocalDate endDate, Currency displayCurrency, int moneyScale, RoundingMode roundingMode, List<String> issues) {
         UserSettings settings = loadSettings();
+        int expectedMinutesPerWorkDay = activeExpectedMinutesPerWorkDay(settings);
         BigDecimal total = BigDecimal.ZERO;
         for (LocalDate date = startDate; !date.isAfter(endDate); date = date.plusDays(1)) {
-            if (isWeekend(date) || settings.expectedWorkMinutesPerDay() == 0) {
+            if (isWeekend(date) || expectedMinutesPerWorkDay == 0) {
                 continue;
             }
             var rate = ratePeriodRepository.findApplicableRate(date);
@@ -203,7 +213,7 @@ public final class LoadPayrollReportUseCase {
                 continue;
             }
             RatePeriod period = rate.get();
-            BigDecimal source = calculateSourceAmount(settings.expectedWorkMinutesPerDay(), period.hourlyRate(), ONE, period.currency(), moneyScale, roundingMode);
+            BigDecimal source = calculateSourceAmount(expectedMinutesPerWorkDay, period.hourlyRate(), ONE, period.currency(), moneyScale, roundingMode);
             if (period.currency().equals(displayCurrency)) {
                 total = total.add(source.setScale(scale(displayCurrency, moneyScale), roundingMode));
                 continue;
@@ -216,6 +226,20 @@ public final class LoadPayrollReportUseCase {
             total = total.add(source.multiply(conversion.get().conversionRate()).setScale(scale(displayCurrency, moneyScale), roundingMode));
         }
         return total;
+    }
+
+
+    private int activeExpectedMinutesPerWorkDay(UserSettings settings) {
+        if (profileRepository != null) {
+            try {
+                return profileRepository.findById(settings.currentProfileId())
+                        .map(Profile::expectedWorkMinutesPerDay)
+                        .orElse(settings.expectedWorkMinutesPerDay());
+            } catch (Exception ignored) {
+                return settings.expectedWorkMinutesPerDay();
+            }
+        }
+        return settings.expectedWorkMinutesPerDay();
     }
 
     private UserSettings loadSettings() {
